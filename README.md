@@ -5,17 +5,68 @@ Cmd+Tab between windows, not apps. Tiny, open source, no screen recording.
 
 > *Panook* = **pane** (a window) + **nook** (a cozy little corner): the corner where all your windows stay within reach.
 
-🚧 Work in progress. See [`docs/planos/PLANO_PANOOK.md`](docs/planos/PLANO_PANOOK.md).
+Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about apps. Panook lists **every window of every app** in one place and jumps straight to the one you pick.
 
-## Build
+## Usage
 
-Requires macOS 14+ and Xcode (Swift 6).
+| Keys | What happens |
+|---|---|
+| `⌥ Option` + `Tab` (quick tap) | Jumps back to the previous window, no panel |
+| Hold `⌥ Option`, press `Tab` | Shows the list; each `Tab` moves down |
+| `⌥ Option` + `⇧ Shift` + `Tab` | Moves up |
+| `↑` `↓` `←` `→` | Move the selection |
+| Release `⌥ Option` or press `Return` | Switches to the selected window |
+| `Esc` | Cancels |
+| Click a row | Switches to that window |
+
+The native Cmd+Tab keeps working as usual.
+
+## Why another switcher?
+
+- **Small enough to read.** A few hundred lines of Swift, no dependencies. You can audit everything you grant access to.
+- **No Screen Recording permission.** Panook shows icons and titles, not thumbnails.
+- **Idle means idle.** No polling while you are not switching; about 45 MB of memory and 0% CPU at rest on an Apple Silicon Mac.
+- **Public APIs only.** No private frameworks.
+
+## Permissions
+
+Panook needs **Accessibility** access (System Settings › Privacy & Security › Accessibility). macOS requires it from any app that reads and focuses other apps' windows, and it shows a strong warning when you grant it, because that access is broad. That is exactly why Panook keeps its code short and open: read it before you trust it.
+
+Panook does **not** ask for Screen Recording, Input Monitoring, network access or any data of yours.
+
+## Install
+
+There are no prebuilt releases yet. Build it yourself:
 
 ```sh
-swift test                 # core tests
-scripts/build-app.sh       # builds and signs build/Panook.app
+git clone <this repository>
+cd Panook
+scripts/build-app.sh       # builds build/Panook.app
 open build/Panook.app
 ```
+
+`scripts/build-app.sh` signs the app with the maintainer's Apple Development identity. To build with your own, change `TEAM_ID` at the top of the script to your team id (`security find-identity -v -p codesigning` lists your identities).
+
+Then turn on **Launch at Login** from the menu bar icon.
+
+Requires macOS 14 or later and Xcode with Swift 6.
+
+## Known limitations
+
+- Only windows on the current Space are listed (the Accessibility API does not see other Spaces).
+- Windows are ordered by how recently each **app** was used; inside an app, front to back. Minimized windows come last.
+- The shortcut is fixed to Option+Tab for now.
+
+## Development
+
+```sh
+swift test                 # unit tests of PanookCore
+swift build                # debug build of the app
+```
+
+- `Sources/PanookCore`: pure logic (ordering, selection), fully unit tested.
+- `Sources/Panook`: AppKit, Accessibility and the global hot key.
+- `docs/planos/`: development plan (Portuguese).
 
 ## License
 

@@ -79,6 +79,26 @@ final class StatusItemController: NSObject {
             menu.addItem(grantItem)
         }
 
+        let shortcutItem = NSMenuItem(
+            title: "Switch Windows",
+            action: nil,
+            keyEquivalent: "\t"
+        )
+        shortcutItem.keyEquivalentModifierMask = .option
+        shortcutItem.isEnabled = false
+        menu.addItem(shortcutItem)
+
+        menu.addItem(.separator())
+
+        let loginItem = NSMenuItem(
+            title: "Launch at Login",
+            action: #selector(toggleLaunchAtLogin),
+            keyEquivalent: ""
+        )
+        loginItem.target = self
+        loginItem.state = LaunchAtLogin.isEnabled ? .on : .off
+        menu.addItem(loginItem)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
@@ -92,5 +112,10 @@ final class StatusItemController: NSObject {
     /// The launch-time request already lists Panook in System Settings, so here it is enough to open that pane.
     @objc private func grantAccessibility() {
         permission.openSettings()
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        LaunchAtLogin.setEnabled(!LaunchAtLogin.isEnabled)
+        rebuildMenu()
     }
 }

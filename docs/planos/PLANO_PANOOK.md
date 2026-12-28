@@ -28,12 +28,12 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 | Etapa | Status | Depende |
 |---|---|---|
-| E01 Estrutura, build e assinatura | ⏳ | — |
-| E02 Permissão de Acessibilidade | ⏳ | E01 |
-| E03 Núcleo: modelo, ordem e navegação | ⏳ | E01 |
-| E04 Leitura das janelas (AX) e foco | ⏳ | E02, E03 |
-| E05 Atalho global e painel | ⏳ | E04 |
-| E06 Abrir no login, README e polimento | ⏳ | E05 |
+| E01 Estrutura, build e assinatura | ✅ | — |
+| E02 Permissão de Acessibilidade | ✅ código · ⏳ validação manual | E01 |
+| E03 Núcleo: modelo, ordem e navegação | ✅ | E01 |
+| E04 Leitura das janelas (AX) e foco | ✅ código · ⏳ validação manual | E02, E03 |
+| E05 Atalho global e painel | ✅ código · ⏳ validação manual | E04 |
+| E06 Abrir no login, README e polimento | ✅ código · ⏳ validação manual | E05 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -68,6 +68,17 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
 - **Validação:** liga/desliga o login; revisão do README.
 
+## Decisões tomadas na implementação
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D14 | Bundle id `io.github.frizeiro.panook` | Domínio ligado ao GitHub pessoal do autor |
+| D15 | Toque rápido em `Option + Tab` vai direto para a janela anterior; o painel só aparece se `Option` ficar segurado por 150 ms | Comportamento do `Cmd + Tab`, sem piscar o painel |
+| D16 | A soltura do `Option` é lida por `NSEvent.modifierFlags` num timer de 30 ms que só existe durante a sessão | Funciona antes de o painel virar janela-chave e sem permissão extra (Input Monitoring); parado, nada roda |
+| D17 | O Panook se ativa no início da sessão e cede a ativação ao app escolhido (`yieldActivation`); como reforço, pede `kAXFrontmostAttribute` ao app | A ativação cooperativa do macOS 14+ pode recusar a troca vinda de um app em segundo plano |
+| D18 | A ordem inicial dos apps vem da pilha de janelas na tela (`CGWindowListCopyWindowInfo`, só o pid do dono) | Primeira troca depois de abrir já faz sentido; ler o pid não exige Gravação de Tela |
+| D19 | Timeout de 0,25 s por chamada de AX a cada app | Um app travado não congela o painel |
+
 ## Fora do escopo da v1
 
 - Homebrew tap, DMG, notarização e GitHub Releases (depende do Developer ID pessoal).
@@ -81,4 +92,5 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 ## Pendências
 
-- Nenhuma.
+- Validação manual (E02, E04, E05, E06): conceder a Acessibilidade, alternar entre 2 janelas do Safari e 2 do Terminal (toque rápido, painel, `Shift`, setas, `Esc`, clique, janela minimizada) e ligar/desligar o "Launch at Login".
+- A leitura das janelas roda na thread principal a cada sessão; com muitos apps, ou um app lento perto do timeout, o painel pode demorar a abrir. Medir no uso real antes de otimizar.
