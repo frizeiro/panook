@@ -17,7 +17,7 @@ Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about ap
 
 - **Window switcher on Option+Tab**, or on **Cmd+Tab** if you want it to replace the system switcher.
 - **A quick tap goes back** to the window you used before, even another window of the same app.
-- **Every Space and full-screen app**, ordered by when you last used each window.
+- **Every Space and full-screen app**, found as soon as Panook starts and ordered by when you last used each window.
 - **One row per window** for apps with native tabs (like Terminal), showing the open tab.
 - **Clear names**: Safari rows show the profile icon and the site; Gmail shows the account; Terminal drops the size suffix.
 - **Title rules**: your own find-and-replace rules (regular expressions) for window titles, in a JSON file.
@@ -96,7 +96,7 @@ Idle cost, measured with `ps` on an Apple Silicon Mac: about 45 MB of memory rig
 
 ## Known limitations
 
-- The Accessibility API only lists windows on the current Space, so Panook remembers windows as it sees them. Right after Panook starts, visit each Space once; after that, new windows appear on their own.
+- Finding windows on every Space relies on undocumented macOS functions (see below). If a macOS update breaks them, Panook switches to limited mode and says so in its menu: it then remembers windows as it sees them, so after it starts you visit each Space once and new windows appear on their own afterwards.
 - Window names last until the window closes or Panook restarts: macOS gives windows no identity that survives either.
 - The shortcut is Option+Tab or Cmd+Tab; other shortcuts are not configurable yet.
 
@@ -104,7 +104,7 @@ Idle cost, measured with `ps` on an Apple Silicon Mac: about 45 MB of memory rig
 
 - `Sources/PanookCore`: pure logic (window order, tabs, title rules, selection), covered by unit tests.
 - `Sources/Panook`: the menu bar app: reading and focusing windows through Accessibility, per-app observers, the global shortcut and the switcher panel.
-- Public macOS APIs only, no dependencies.
+- Public macOS APIs, no dependencies, with one exception: the Accessibility API only lists windows on the current Space, so `Sources/Panook/PrivateWindowFinder.swift` uses undocumented functions (`_AXUIElementCreateWithRemoteToken`, `_AXUIElementGetWindow`, `SLSCopySpacesForWindows`) to find windows on every Space and tell background tabs apart. They are looked up at run time, never linked, need no extra permission, and can be turned off with **Find Windows on All Spaces**; when they are missing or return nothing, Panook falls back to the public API.
 - The version is `0.1.<commit count>`, set by `scripts/build-app.sh`.
 
 ```sh

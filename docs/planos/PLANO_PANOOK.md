@@ -43,6 +43,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E13 Ícone e tela Sobre | ✅ validado | E01 |
 | E14 Publicação: README público, versão automática, repositório | ✅ · ⏳ primeiro push (dev) | E13 |
 | E15 Regras de título configuráveis e menu reordenado | ✅ código · ⏳ validação manual | E10 |
+| E16 Janelas de todos os Spaces pela API interna, com volta ao modo atual | ✅ código · ⏳ validação manual | E07, E09 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -136,6 +137,17 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Testes:** `TitleRulesTests` (substituem os testes de Terminal e Gmail do `TitleFormatterTests`).
 - **Validação:** manual (editar o arquivo, abrir o painel, regex inválida, arquivo apagado).
 
+### E16 — Janelas de todos os Spaces pela API interna
+
+- **Objetivo:** listar as janelas de todos os Spaces assim que o Panook abre, sem visitar cada Space, e saber quais são abas de fundo em qualquer Space.
+- **Como:** `PrivateWindowFinder` carrega por `dlsym` o `_AXUIElementCreateWithRemoteToken` (elemento de AX de qualquer janela a partir do id), o `_AXUIElementGetWindow` (número da janela) e o `SLSCopySpacesForWindows` (Spaces da janela). Testa os ids de 0 a 3.000 por app, com limite de 0,3 s por app, fora da thread principal, ao abrir, ao conceder a permissão e quando um app abre.
+- **Abas:** janela sem nenhum Space, não minimizada e com o app visível é aba de fundo; sai da lista também no painel.
+- **Volta ao modo atual:** sem as funções, ou quando a busca não acha nenhuma janela na maioria dos apps que a API pública lista no Space atual (`AllSpacesLookup.looksBroken`), o Panook fica em modo limitado: a memória de janelas da E07 e o aviso "Limited Mode: Visit Each Space Once" no menu.
+- **Preferência:** "Find Windows on All Spaces", ligada por padrão.
+- **Fatos medidos (macOS 27.3):** as funções existem; o `CFEqual` reconhece como iguais o elemento da busca e o da API pública; abas de fundo do Terminal e do Finder não têm Space; janelas reais têm um; ids de janela até 970 no Safari; busca em todos os apps abertos em cerca de 380 ms.
+- **Testes:** `AllSpacesLookupTests`.
+- **Validação:** manual (abrir o Panook com janelas em vários Spaces e telas cheias; abas do Terminal; desligar a preferência).
+
 ## Decisões tomadas na implementação
 
 | # | Decisão | Motivo |
@@ -151,7 +163,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D22 | Sem a permissão, o atalho pede a Acessibilidade uma vez por execução; depois só o menu indica o estado | Não repetir o alerta do sistema |
 | D23 | Se o `Option + Tab` não puder ser registrado (outro app já o usa), o menu mostra "Shortcut In Use by Another App" | Falha visível em vez de silêncio |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
-| D25 | Janelas de outros Spaces vêm de uma memória das janelas já vistas (E07), com API pública; janelas de Spaces não visitados desde que o Panook abriu só aparecem depois de uma visita | Escolha do dev entre memória pública e API privada (`_AXUIElementCreateWithRemoteToken`); tentar a pública primeiro |
+| D25 | (Revista pela D40) Janelas de outros Spaces vêm de uma memória das janelas já vistas (E07), com API pública; janelas de Spaces não visitados desde que o Panook abriu só aparecem depois de uma visita | Escolha do dev entre memória pública e API privada (`_AXUIElementCreateWithRemoteToken`); tentar a pública primeiro |
 | D26 | Ordem principal por janela focada mais recentemente (ativação de app, troca de Space e troca pelo Panook); depois pilha da tela; depois app mais recente | Com tela cheia cada Space tem uma janela só, e a pilha não diz qual foi a anterior |
 | D27 | `AXObserver` por app para janela criada e foco (E08); a API privada fica de fora por enquanto | Custo quase zero e corrige a ordem dentro do mesmo app; a API privada só evitaria a primeira visita aos Spaces depois de abrir o Panook |
 | D28 | Aba de fundo = listada na época de Space atual + sumiu da lista + mesma moldura de janela listada do mesmo app (E09); a releitura após mudança de foco espera 300 ms | Duas telas cheias do mesmo app têm a mesma moldura; a época de Space evita confundir com janela de outro Space |
@@ -166,6 +178,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D37 | Instruções de agentes centralizadas num `AGENTS.md` próprio, em inglês; `CLAUDE.md` e `GEMINI.md` são links relativos para ele; sem `ai/context/` | Pedido do dev; projeto público, que não depende do mobile-utils |
 | D38 | Regras de título num arquivo JSON editado fora do app, relido quando a data de modificação muda (checada a cada sessão e ao abrir o menu); arquivo ilegível mantém as regras anteriores; regex inválida é ignorada com aviso (E15) | Pedido do dev; sem tela de edição, sem observar o arquivo em segundo plano e sem quebrar a lista por um erro de digitação |
 | D39 | Menu agrupado por função, com Sobre e Sair no fim; o menu se reconstrói ao abrir (E15) | Replace ⌘Tab e Launch at Login são preferências e ficam juntos; renomear e regras tratam de nomes; o aviso das regras e o estado do login ficam sempre atuais |
+| D40 | Revê a D25: janelas de todos os Spaces pela API interna (E16), carregada em tempo de execução, com volta automática à memória de janelas e aviso no menu; desligável | Pedido do dev; a lista completa ao abrir vale o risco com o fallback; nenhuma permissão a mais |
 
 ## Fora do escopo da v1
 
@@ -175,7 +188,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 ## Limitações conhecidas
 
-- Janelas de Spaces não visitados desde que o Panook abriu não aparecem até a primeira visita (D25).
+- Em modo limitado (sem a API interna, ou com ela desligada), janelas de Spaces não visitados desde que o Panook abriu não aparecem até a primeira visita (D25, D40).
 
 ## Pendências
 

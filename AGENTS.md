@@ -4,7 +4,7 @@ The single source of instructions for AI coding agents working on Panook. `CLAUD
 
 ## What Panook is
 
-A menu bar window switcher for macOS: one row per window, across apps and Spaces, behind one shortcut. It uses the Accessibility API and nothing else that needs a permission. See `README.md` for the user-facing description and `CONTRIBUTING.md` for the ground rules, which apply to agents too. Keep the three in step when a change affects what they say.
+A menu bar window switcher for macOS: one row per window, across apps and Spaces, behind one shortcut. It uses the Accessibility API and nothing else that needs a permission. The only non-public code is the optional all-Spaces lookup in `PrivateWindowFinder.swift`. See `README.md` for the user-facing description and `CONTRIBUTING.md` for the ground rules, which apply to agents too. Keep the three in step when a change affects what they say.
 
 ## Layout
 
@@ -34,7 +34,7 @@ open build/Panook.app
 
 ## Rules
 
-- Public macOS APIs only, zero dependencies, no new permissions (Screen Recording, Input Monitoring, network, files) without asking first.
+- Public macOS APIs only, zero dependencies, no new permissions (Screen Recording, Input Monitoring, network, files) without asking first. The exception is `PrivateWindowFinder`: its functions are loaded with `dlsym`, every caller handles their absence, and a lookup that finds nothing puts Panook in limited mode (`AllSpacesLookup.looksBroken`). Never link a private symbol or add one without that fallback.
 - Swift 6 with strict concurrency. Keep AppKit out of `PanookCore`.
 - New logic in `PanookCore` comes with tests. Test methods start with `teste` (the project's convention; XCTest still runs them).
 - Test data must be fictional (`jane@example.com`, `example.com`, made-up window titles). Never copy real window titles, accounts, domains or company names from the maintainer's machine into the code, tests or docs.

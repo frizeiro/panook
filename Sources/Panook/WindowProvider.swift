@@ -12,7 +12,9 @@ import PanookCore
 
 /// Knows the switchable windows of every regular app, on every Space, and in which order they were used.
 ///
-/// The Accessibility API only lists the windows of the current Space, so windows are remembered in a `WindowCache` as they are seen: on each Space change, app activation, window creation or focus change (`WindowEventObserver`) and switcher session. A window on a Space not visited since Panook started is unknown until that Space is visited once.
+/// The Accessibility API only lists the windows of the current Space, so windows are remembered in a `WindowCache` as they are seen: on each Space change, app activation, window creation or focus change (`WindowEventObserver`) and switcher session.
+///
+/// When `findsAllSpaces` is on, `PrivateWindowFinder` also finds the windows of every Space when Panook starts and when an app launches. If it is missing or looks broken, Panook is in limited mode: a window on a Space not visited since Panook started is unknown until that Space is visited once.
 @MainActor
 final class WindowProvider {
 
@@ -29,6 +31,20 @@ final class WindowProvider {
                 elements: [:]
             )
         }
+    }
+
+    /// Whether to look for windows on every Space with `PrivateWindowFinder`. Turning it on looks right away.
+    var findsAllSpaces = true {
+        didSet {
+            if findsAllSpaces, !oldValue {
+                discoverAllSpaces()
+            }
+        }
+    }
+
+    /// Whether windows are only found Space by Space, although the lookup on every Space is on: its functions are missing or it found nothing.
+    var isLimitedMode: Bool {
+        findsAllSpaces && (PrivateWindowFinder.shared == nil || lookupLooksBroken)
     }
 
     // MARK: - Static Private Variables
@@ -56,6 +72,7 @@ final class WindowProvider {
     private var windowRecency = WindowRecency()
     private var aliases = WindowAliases()
     private let titleRules: TitleRulesFile
+    private var lookupLooksBroken = false
 
     /// Increases on every Space change; used to tell a background tab from a window on another Space.
     private var spaceEpoch = 0
@@ -63,13 +80,18 @@ final class WindowProvider {
 
     // MARK: - Life Cycle
 
-    init(titleRules: TitleRulesFile) {
+    init(
+        titleRules: TitleRulesFile,
+        findsAllSpaces: Bool
+    ) {
         self.titleRules = titleRules
+        self.findsAllSpaces = findsAllSpaces
         seedRecencyFromScreenOrder()
         scanCurrentSpace()
         touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
         observeWorkspace()
         startWindowEvents()
+        discoverAllSpaces()
     }
 
     deinit {
@@ -116,7 +138,18 @@ final class WindowProvider {
             }
         }
 
-        cache.remove(closed)
+        let tabs = backgroundTabs(
+            among: items,
+            elements: elements,
+            appsByPID: appsByPID
+        )
+        if !tabs.isEmpty {
+            items.removeAll { tabs.contains($0.id) }
+            tabs.forEach { elements[$0] = nil }
+            frames.removeAll { tabs.contains($0.id) }
+        }
+
+        cache.remove(closed.union(tabs))
         windowRecency.retain(only: Set(elements.keys))
         aliases.retain(only: Set(elements.keys))
 
@@ -153,9 +186,85 @@ final class WindowProvider {
         for app in Self.switchableApps() {
             events.observe(app.processIdentifier)
         }
+        discoverAllSpaces()
     }
 
     // MARK: - Private Methods
+
+    /// Finds the windows of every Space with `PrivateWindowFinder`, off the main thread, and remembers the ones that are not background tabs. With every app, it also checks that the lookup still works.
+    private func discoverAllSpaces(_ apps: [NSRunningApplication]? = nil) {
+        guard findsAllSpaces, AXIsProcessTrusted(), let finder = PrivateWindowFinder.shared else { return }
+        let isFullLookup = apps == nil
+        let apps = apps ?? Self.switchableApps()
+        var listed: [Int32: Int] = [:]
+        if isFullLookup {
+            scanCurrentSpace(apps).forEach { listed[$0.pid, default: 0] += 1 }
+        }
+        let pids = apps.map(\.processIdentifier)
+
+        Task.detached(priority: .utility) { [weak self] in
+            let start = Date()
+            let found = pids.map { (pid: $0, windows: finder.windows(of: $0)) }
+            let elapsed = Int(Date().timeIntervalSince(start) * 1000)
+            await self?.absorb(
+                found,
+                listed: isFullLookup ? listed : nil,
+                elapsed: elapsed
+            )
+        }
+    }
+
+    private func absorb(
+        _ found: [(pid: Int32, windows: [PrivateWindowFinder.FoundWindow])],
+        listed: [Int32: Int]?,
+        elapsed: Int
+    ) {
+        guard let finder = PrivateWindowFinder.shared else { return }
+        let spaceCounts = found.flatMap(\.windows).reduce(into: [CGWindowID: Int?]()) { counts, window in
+            counts[window.windowID] = finder.spaceCount(of: window.windowID)
+        }
+        // Same safeguard as `AllSpacesLookup.backgroundTabs`: if no window is on any Space, the answer cannot be trusted.
+        let spacesAreKnown = spaceCounts.values.contains { ($0 ?? 0) > 0 }
+        var added = 0
+        for (pid, windows) in found {
+            guard let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated else { continue }
+            let kept = windows.filter { window in
+                let spaceCount = spaceCounts[window.windowID] ?? nil
+                return !spacesAreKnown || window.isMinimized || app.isHidden || spaceCount != 0
+            }
+            added += kept.count
+            cache.merge(
+                kept.map(\.element),
+                pid: pid
+            )
+        }
+        if let listed {
+            lookupLooksBroken = AllSpacesLookup.looksBroken(
+                listed: listed,
+                found: Dictionary(uniqueKeysWithValues: found.map { ($0.pid, $0.windows.count) })
+            )
+        }
+        Self.log.debug("all-Spaces lookup: \(found.count) app(s), \(added) window(s) kept, \(elapsed) ms, broken \(self.lookupLooksBroken)")
+    }
+
+    /// Windows that are background tabs, told by the window server (they are on no Space). Empty when the lookup is off or unavailable.
+    private func backgroundTabs(
+        among items: [WindowItem],
+        elements: [WindowItem.ID: AXUIElement],
+        appsByPID: [Int32: NSRunningApplication]
+    ) -> Set<WindowItem.ID> {
+        guard findsAllSpaces, !lookupLooksBroken, let finder = PrivateWindowFinder.shared else { return [] }
+        let infos = items.compactMap { item -> AllSpacesLookup.SpaceInfo? in
+            guard let element = elements[item.id] else { return nil }
+            return AllSpacesLookup.SpaceInfo(
+                id: item.id,
+                spaceCount: finder.windowID(of: element).flatMap(finder.spaceCount(of:)),
+                isMinimized: item.isMinimized,
+                isAppHidden: appsByPID[item.id.pid]?.isHidden ?? false
+            )
+        }
+        return AllSpacesLookup.backgroundTabs(infos)
+    }
 
     /// Reads the windows the Accessibility API lists right now (current Space) and adds them to the cache. Returns their ids.
     @discardableResult
@@ -360,7 +469,10 @@ final class WindowProvider {
                 guard let self,
                       let app = NSRunningApplication(processIdentifier: pid),
                       app.activationPolicy == .regular else { return }
-                if self.events.observe(pid) { return }
+                if self.events.observe(pid) {
+                    self.discoverAllSpaces([app])
+                    return
+                }
             }
         }
     }

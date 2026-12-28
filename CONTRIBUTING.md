@@ -9,7 +9,7 @@ Thanks for wanting to help. Panook stays small on purpose: it asks for broad Acc
 
 ## Ground rules
 
-- Public macOS APIs only. No private frameworks or symbols.
+- Public macOS APIs only. The one exception is the optional all-Spaces lookup in `PrivateWindowFinder.swift`, which is loaded at run time and falls back to the public API. Any other private symbol needs a discussion first, and the same kind of fallback.
 - No new permissions (Screen Recording, Input Monitoring, network, files) without a discussion first.
 - Logic that does not need AppKit goes in `Sources/PanookCore`, with unit tests in `Tests/PanookCoreTests`.
 - Keep dependencies at zero.

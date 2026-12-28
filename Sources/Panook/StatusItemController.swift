@@ -44,6 +44,15 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Called when "Rename Windows…" is chosen.
     var onRename: (() -> Void)?
 
+    /// Called when "Find Windows on All Spaces" is toggled.
+    var onToggleAllSpaces: (() -> Void)?
+
+    /// Whether windows are looked for on every Space; asked each time the menu opens.
+    var findsAllSpaces: (() -> Bool)?
+
+    /// Whether the lookup on every Space is on but not working; asked each time the menu opens.
+    var isLimitedMode: (() -> Bool)?
+
     /// Called when "Edit Title Rules…" is chosen.
     var onEditTitleRules: (() -> Void)?
 
@@ -102,6 +111,21 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(item("Grant Accessibility Access…", #selector(grantAccessibility)))
         }
 
+        if permission.isGranted, isLimitedMode?() == true {
+            let limitedItem = NSMenuItem(
+                title: "Limited Mode: Visit Each Space Once",
+                action: nil,
+                keyEquivalent: ""
+            )
+            limitedItem.image = NSImage(
+                systemSymbolName: "exclamationmark.triangle",
+                accessibilityDescription: nil
+            )
+            limitedItem.toolTip = "The lookup of windows on every Space is not working on this Mac. Panook lists windows of other Spaces after you visit each Space once."
+            limitedItem.isEnabled = false
+            menu.addItem(limitedItem)
+        }
+
         menu.addItem(.separator())
 
         let renameItem = item("Rename Windows…", #selector(renameWindows))
@@ -133,6 +157,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         commandTabItem.isEnabled = permission.isGranted
         commandTabItem.toolTip = "Use Cmd+Tab for Panook instead of Option+Tab. Panook then watches key presses to catch Cmd+Tab; every other key passes through."
         menu.addItem(commandTabItem)
+
+        let allSpacesItem = item("Find Windows on All Spaces", #selector(toggleAllSpaces))
+        allSpacesItem.state = findsAllSpaces?() == true ? .on : .off
+        allSpacesItem.isEnabled = permission.isGranted
+        allSpacesItem.toolTip = "Uses an undocumented macOS function to find windows on every Space right away. When off, or when it stops working, Panook lists windows of other Spaces after you visit each Space once."
+        menu.addItem(allSpacesItem)
 
         let loginItem = item("Launch at Login", #selector(toggleLaunchAtLogin))
         loginItem.state = LaunchAtLogin.isEnabled ? .on : .off
@@ -179,6 +209,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func renameWindows() {
         onRename?()
+    }
+
+    @objc private func toggleAllSpaces() {
+        onToggleAllSpaces?()
     }
 
     @objc private func editTitleRules() {

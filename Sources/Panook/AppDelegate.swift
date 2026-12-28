@@ -16,11 +16,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Preference: replace the system Cmd+Tab instead of using Option+Tab.
     private static let commandTabKey = "ReplaceCommandTab"
 
+    /// Preference: find windows on every Space with the private lookup (on by default).
+    private static let allSpacesKey = "FindWindowsOnAllSpaces"
+
     // MARK: - Private Variables
 
     private let permission = AccessibilityPermission()
     private let titleRules = TitleRulesFile()
-    private lazy var provider = WindowProvider(titleRules: titleRules)
+    private lazy var provider: WindowProvider = {
+        UserDefaults.standard.register(defaults: [Self.allSpacesKey: true])
+        return WindowProvider(
+            titleRules: titleRules,
+            findsAllSpaces: UserDefaults.standard.bool(forKey: Self.allSpacesKey)
+        )
+    }()
     private var statusItemController: StatusItemController?
     private var switcher: SwitcherController?
     private var hotKey: HotKey?
@@ -69,6 +78,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItemController.onAbout = { [aboutController] in
             aboutController.show()
+        }
+        statusItemController.findsAllSpaces = { [provider] in
+            provider.findsAllSpaces
+        }
+        statusItemController.isLimitedMode = { [provider] in
+            provider.isLimitedMode
+        }
+        statusItemController.onToggleAllSpaces = { [provider] in
+            provider.findsAllSpaces.toggle()
+            UserDefaults.standard.set(provider.findsAllSpaces, forKey: Self.allSpacesKey)
         }
         statusItemController.onEditTitleRules = { [titleRules] in
             titleRules.open()
