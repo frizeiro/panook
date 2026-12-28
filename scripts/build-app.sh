@@ -40,6 +40,9 @@ VERSION="$MARKETING_BASE.$BUILD_NUMBER"
 echo "==> Version $VERSION ($BUILD_NUMBER)"
 cp "$ROOT/Resources/AppIcon.icns" "$STAGING/Contents/Resources/AppIcon.icns"
 
+echo "==> Compiling translations"
+xcrun xcstringstool compile "$ROOT/Resources/Localizable.xcstrings" --output-directory "$STAGING/Contents/Resources" >/dev/null
+
 echo "==> Looking for an Apple Development identity of team $TEAM_ID"
 IDENTITY=""
 ALL_CERTS="$(security find-certificate -a -Z -p)"

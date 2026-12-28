@@ -43,7 +43,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E13 Ícone e tela Sobre | ✅ validado | E01 |
 | E14 Publicação: README público, versão automática, repositório | ✅ · ⏳ primeiro push (dev) | E13 |
 | E15 Regras de título configuráveis e menu reordenado | ✅ código · ⏳ validação manual | E10 |
-| E16 Janelas de todos os Spaces pela API interna, com volta ao modo atual | ✅ código · ⏳ validação manual | E07, E09 |
+| E16 Janelas de todos os Spaces pela API interna, com volta ao modo atual | ✅ validado | E07, E09 |
+| E17 Internacionalização | ✅ código · ⏳ revisão das traduções | E15 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -148,6 +149,15 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Testes:** `AllSpacesLookupTests`.
 - **Validação:** manual (abrir o Panook com janelas em vários Spaces e telas cheias; abas do Terminal; desligar a preferência).
 
+### E17 — Internacionalização
+
+- **Objetivo:** o app segue o idioma do sistema, ou o mais próximo, com inglês como reserva.
+- **Idiomas:** inglês (chave), português do Brasil, espanhol, francês, alemão, italiano, japonês, coreano, chinês simplificado e tradicional.
+- **Como:** textos com `String(localized:)`; `Resources/Localizable.xcstrings` (String Catalog, com plural na contagem de regras inválidas) compilado pelo `build-app.sh` com `xcstringstool` em `.lproj`; `CFBundleLocalizations` no `Info.plist`.
+- **Fatos medidos:** pt-PT recebe pt-BR; es-MX, espanhol; zh-HK e zh-TW, chinês tradicional; ru, inglês; com ru e es na ordem, espanhol.
+- **Testes:** `LocalizationCatalogTests` (toda chave em todos os idiomas, mesmos `%@`/`%lld`, idiomas iguais aos do `Info.plist`).
+- **Validação:** revisão das traduções por falantes; conferir o layout da tela Sobre e da janela de renomear em alemão e japonês.
+
 ## Decisões tomadas na implementação
 
 | # | Decisão | Motivo |
@@ -179,6 +189,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D38 | Regras de título num arquivo JSON editado fora do app, relido quando a data de modificação muda (checada a cada sessão e ao abrir o menu); arquivo ilegível mantém as regras anteriores; regex inválida é ignorada com aviso (E15) | Pedido do dev; sem tela de edição, sem observar o arquivo em segundo plano e sem quebrar a lista por um erro de digitação |
 | D39 | Menu agrupado por função, com Sobre e Sair no fim; o menu se reconstrói ao abrir (E15) | Replace ⌘Tab e Launch at Login são preferências e ficam juntos; renomear e regras tratam de nomes; o aviso das regras e o estado do login ficam sempre atuais |
 | D40 | Revê a D25: janelas de todos os Spaces pela API interna (E16), carregada em tempo de execução, com volta automática à memória de janelas e aviso no menu; desligável | Pedido do dev; a lista completa ao abrir vale o risco com o fallback; nenhuma permissão a mais |
+| D41 | String Catalog fora do SwiftPM, compilado no `build-app.sh`; 10 idiomas; termos do próprio macOS em cada idioma (E17) | O app é montado à mão, então o catálogo vai direto para o bundle, sem `Bundle.module`; a escolha do idioma fica com o sistema |
 
 ## Fora do escopo da v1
 

@@ -48,9 +48,9 @@ final class TitleRulesFile {
         do {
             rules = try TitleRules(data: Data(contentsOf: url))
             let invalid = rules.invalidRules.count
-            problem = invalid == 0 ? nil : "\(invalid) Title Rule\(invalid == 1 ? "" : "s") Ignored (Invalid Regex)"
+            problem = invalid == 0 ? nil : String(localized: "\(invalid) Title Rules Ignored (Invalid Regex)")
         } catch {
-            problem = "Title Rules File Could Not Be Read"
+            problem = String(localized: "Title Rules File Could Not Be Read")
         }
     }
 

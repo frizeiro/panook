@@ -23,6 +23,7 @@ Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about ap
 - **Title rules**: your own find-and-replace rules (regular expressions) for window titles, in a JSON file.
 - **Rename any window** for as long as it exists.
 - **Lightweight**: no polling while idle, no thumbnails, no network.
+- **In your language**: English, Portuguese (Brazil), Spanish, French, German, Italian, Japanese, Korean and Chinese (Simplified and Traditional). Panook follows the language order in System Settings, picks the closest one it has (Portuguese from Portugal gets Brazilian Portuguese) and falls back to English.
 
 ## Usage
 
@@ -118,7 +119,7 @@ The development plan lives in [`docs/planos/`](docs/planos/), in Portuguese.
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents get their instructions from [AGENTS.md](AGENTS.md).
+Issues and pull requests are welcome, translation fixes and new languages included. See [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents get their instructions from [AGENTS.md](AGENTS.md).
 
 ## License
 

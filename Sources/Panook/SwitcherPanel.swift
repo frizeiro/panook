@@ -247,13 +247,13 @@ private final class WindowCellView: NSTableCellView {
         iconView.alphaValue = row.isMinimized ? 0.5 : 1
         titleField.stringValue = row.title
         titleField.textColor = row.isMinimized ? .secondaryLabelColor : .labelColor
-        let parts = [row.appName, row.detail, row.isMinimized ? "minimized" : nil].compactMap { $0 }
+        let parts = [row.appName, row.detail, row.isMinimized ? String(localized: "minimized") : nil].compactMap { $0 }
         appField.stringValue = parts.joined(separator: " · ")
 
         let symbol = row.symbolName.flatMap {
             NSImage(
                 systemSymbolName: $0,
-                accessibilityDescription: "Profile"
+                accessibilityDescription: String(localized: "Profile")
             )
         }
         symbolView.image = symbol

@@ -24,6 +24,14 @@ open build/Panook.app
 
 Describe in the pull request what you changed and how you tested it on a real Mac (Accessibility behavior cannot be unit tested).
 
+## Translations
+
+Every text the app shows lives in `Resources/Localizable.xcstrings`, a String Catalog that `scripts/build-app.sh` compiles into the app. Open it in Xcode or edit the JSON directly.
+
+- New text in code: `String(localized: "Text")`, then add the key to the catalog with a translation for every language. `swift test` fails if one is missing or a translation drops a `%@` or `%lld`.
+- A new language: add its translations to every key, then add its code to `CFBundleLocalizations` in `Resources/Info.plist` and to `LocalizationCatalogTests`.
+- Follow the terms macOS itself uses in that language (for example, the name of the Accessibility setting).
+
 ## Code style
 
 - Swift 6, strict concurrency.

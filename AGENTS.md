@@ -12,7 +12,7 @@ A menu bar window switcher for macOS: one row per window, across apps and Spaces
 - `Sources/Panook`: the app itself: status item, shortcut, switcher panel, Accessibility reading and focusing, the title rules file, About and Rename windows.
 - Title clean-ups that only rewrite the title text belong in `TitleRules.defaults` (so users can change them), not in code. Code is only for values read from Accessibility, like Safari's site and profile icon.
 - `Tests/PanookCoreTests`: XCTest tests for `PanookCore`.
-- `Resources`: `Info.plist` and `AppIcon.icns`.
+- `Resources`: `Info.plist`, `AppIcon.icns` and `Localizable.xcstrings` (every text the app shows, in all its languages; compiled by `build-app.sh`).
 - `scripts/build-app.sh`: builds, versions and signs `build/Panook.app`.
 - `scripts/make-icon.swift`: draws the app icon and regenerates `Resources/AppIcon.icns`.
 - `docs/assets/icon.png`: the 256 px icon shown in the README. After changing the icon, export it again with `sips -s format png -z 256 256 Resources/AppIcon.icns --out docs/assets/icon.png`.
@@ -39,6 +39,7 @@ open build/Panook.app
 - New logic in `PanookCore` comes with tests. Test methods start with `teste` (the project's convention; XCTest still runs them).
 - Test data must be fictional (`jane@example.com`, `example.com`, made-up window titles). Never copy real window titles, accounts, domains or company names from the maintainer's machine into the code, tests or docs.
 - New Swift files start with the standard header (`//  Created by <author> on dd/MM/yy.`). Document types and non-obvious members with `///`, one paragraph per line, and group members with `// MARK: -`.
+- Every text shown to the user goes through `String(localized:)` and gets a translation in every language of `Localizable.xcstrings` (`LocalizationCatalogTests` checks it). English is the key; use the terms macOS uses in each language. Logs, file names and the rules file stay in English.
 - Do only what the task needs. No wide refactors without asking.
 
 ## Git

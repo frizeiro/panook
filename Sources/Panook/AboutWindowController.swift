@@ -56,7 +56,7 @@ final class AboutWindowController {
         icon.imageScaling = .scaleProportionallyUpOrDown
 
         let name = label("Panook", size: 22, weight: .bold)
-        let tagline = label("The cozy window switcher for macOS", size: 13)
+        let tagline = label(String(localized: "The cozy window switcher for macOS"), size: 13)
         let version = label(Self.versionText, size: 12, color: .secondaryLabelColor)
 
         let meaning = NSTextField(labelWithAttributedString: Self.meaningText)
@@ -66,7 +66,7 @@ final class AboutWindowController {
 
         let buttons = NSStackView(views: [
             linkButton("GitHub", url: Self.repositoryURL),
-            linkButton("MIT License", url: Self.licenseURL)
+            linkButton(String(localized: "MIT License"), url: Self.licenseURL)
         ])
         buttons.spacing = 8
 
@@ -126,7 +126,7 @@ final class AboutWindowController {
     /// "Version 0.1.27" from the bundle (the last number is the commit count, so the build number would only repeat it); "dev" outside an app bundle.
     private static var versionText: String {
         let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-        return "Version \(short)"
+        return String(localized: "Version \(short)")
     }
 
     private static var meaningText: NSAttributedString {
@@ -142,9 +142,9 @@ final class AboutWindowController {
         centered.alignment = .center
         let text = NSMutableAttributedString()
         text.append(NSAttributedString(string: "pane", attributes: bold))
-        text.append(NSAttributedString(string: " (a window) + ", attributes: regular))
+        text.append(NSAttributedString(string: String(localized: " (a window) + "), attributes: regular))
         text.append(NSAttributedString(string: "nook", attributes: bold))
-        text.append(NSAttributedString(string: " (a cozy corner): where all your windows stay within reach.", attributes: regular))
+        text.append(NSAttributedString(string: String(localized: " (a cozy corner): where all your windows stay within reach."), attributes: regular))
         // An attributed string's own alignment wins over the field's, so center it here.
         text.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: text.length))
         return text

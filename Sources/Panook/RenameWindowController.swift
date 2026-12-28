@@ -55,7 +55,7 @@ final class RenameWindowController: NSObject {
             backing: .buffered,
             defer: false
         )
-        window.title = "Rename Windows"
+        window.title = String(localized: "Rename Windows")
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(
             width: 480,
@@ -67,7 +67,7 @@ final class RenameWindowController: NSObject {
     private func makeContent(items: [WindowItem]) -> NSView {
         idsByField = [:]
 
-        let hint = NSTextField(wrappingLabelWithString: "Names replace window titles in the switcher and last until the window is closed or Panook restarts. Leave a field empty to use the title again.")
+        let hint = NSTextField(wrappingLabelWithString: String(localized: "Names replace window titles in the switcher and last until the window is closed or Panook restarts. Leave a field empty to use the title again."))
         hint.textColor = .secondaryLabelColor
         hint.font = .systemFont(ofSize: 12)
 
@@ -136,7 +136,7 @@ final class RenameWindowController: NSObject {
         subtitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         let field = NSTextField(string: item.customName ?? "")
-        field.placeholderString = "Name"
+        field.placeholderString = String(localized: "Name")
         field.bezelStyle = .roundedBezel
         field.lineBreakMode = .byTruncatingTail
         field.delegate = self

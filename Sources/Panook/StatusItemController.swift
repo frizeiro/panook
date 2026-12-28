@@ -90,7 +90,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.removeAllItems()
 
         let shortcutItem = NSMenuItem(
-            title: isShortcutAvailable ? "Switch Windows" : "Shortcut In Use by Another App",
+            title: isShortcutAvailable ? String(localized: "Switch Windows") : String(localized: "Shortcut In Use by Another App"),
             action: nil,
             keyEquivalent: "\t"
         )
@@ -100,7 +100,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         if permission.isGranted {
             let grantedItem = NSMenuItem(
-                title: "Accessibility Access Granted",
+                title: String(localized: "Accessibility Access Granted"),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -108,12 +108,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             grantedItem.isEnabled = false
             menu.addItem(grantedItem)
         } else {
-            menu.addItem(item("Grant Accessibility Access…", #selector(grantAccessibility)))
+            menu.addItem(item(String(localized: "Grant Accessibility Access…"), #selector(grantAccessibility)))
         }
 
         if permission.isGranted, isLimitedMode?() == true {
             let limitedItem = NSMenuItem(
-                title: "Limited Mode: Visit Each Space Once",
+                title: String(localized: "Limited Mode: Visit Each Space Once"),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -121,19 +121,19 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 systemSymbolName: "exclamationmark.triangle",
                 accessibilityDescription: nil
             )
-            limitedItem.toolTip = "The lookup of windows on every Space is not working on this Mac. Panook lists windows of other Spaces after you visit each Space once."
+            limitedItem.toolTip = String(localized: "The lookup of windows on every Space is not working on this Mac. Panook lists windows of other Spaces after you visit each Space once.")
             limitedItem.isEnabled = false
             menu.addItem(limitedItem)
         }
 
         menu.addItem(.separator())
 
-        let renameItem = item("Rename Windows…", #selector(renameWindows))
+        let renameItem = item(String(localized: "Rename Windows…"), #selector(renameWindows))
         renameItem.isEnabled = permission.isGranted
         menu.addItem(renameItem)
 
-        let rulesItem = item("Edit Title Rules…", #selector(editTitleRules))
-        rulesItem.toolTip = "Find-and-replace rules (regular expressions) for window titles, in a JSON file. Changes apply the next time the switcher opens."
+        let rulesItem = item(String(localized: "Edit Title Rules…"), #selector(editTitleRules))
+        rulesItem.toolTip = String(localized: "Find-and-replace rules (regular expressions) for window titles, in a JSON file. Changes apply the next time the switcher opens.")
         menu.addItem(rulesItem)
 
         if let problem = titleRulesProblem?() {
@@ -152,28 +152,28 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let commandTabItem = item("Replace ⌘Tab", #selector(toggleCommandTab))
+        let commandTabItem = item(String(localized: "Replace ⌘Tab"), #selector(toggleCommandTab))
         commandTabItem.state = usesCommandTab ? .on : .off
         commandTabItem.isEnabled = permission.isGranted
-        commandTabItem.toolTip = "Use Cmd+Tab for Panook instead of Option+Tab. Panook then watches key presses to catch Cmd+Tab; every other key passes through."
+        commandTabItem.toolTip = String(localized: "Use Cmd+Tab for Panook instead of Option+Tab. Panook then watches key presses to catch Cmd+Tab; every other key passes through.")
         menu.addItem(commandTabItem)
 
-        let allSpacesItem = item("Find Windows on All Spaces", #selector(toggleAllSpaces))
+        let allSpacesItem = item(String(localized: "Find Windows on All Spaces"), #selector(toggleAllSpaces))
         allSpacesItem.state = findsAllSpaces?() == true ? .on : .off
         allSpacesItem.isEnabled = permission.isGranted
-        allSpacesItem.toolTip = "Uses an undocumented macOS function to find windows on every Space right away. When off, or when it stops working, Panook lists windows of other Spaces after you visit each Space once."
+        allSpacesItem.toolTip = String(localized: "Uses an undocumented macOS function to find windows on every Space right away. When off, or when it stops working, Panook lists windows of other Spaces after you visit each Space once.")
         menu.addItem(allSpacesItem)
 
-        let loginItem = item("Launch at Login", #selector(toggleLaunchAtLogin))
+        let loginItem = item(String(localized: "Launch at Login"), #selector(toggleLaunchAtLogin))
         loginItem.state = LaunchAtLogin.isEnabled ? .on : .off
         menu.addItem(loginItem)
 
         menu.addItem(.separator())
 
-        menu.addItem(item("About Panook", #selector(showAbout)))
+        menu.addItem(item(String(localized: "About Panook"), #selector(showAbout)))
         menu.addItem(
             NSMenuItem(
-                title: "Quit Panook",
+                title: String(localized: "Quit Panook"),
                 action: #selector(NSApplication.terminate(_:)),
                 keyEquivalent: "q"
             )
