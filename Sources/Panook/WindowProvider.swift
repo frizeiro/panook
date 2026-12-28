@@ -56,6 +56,7 @@ final class WindowProvider {
     func snapshot() -> Snapshot {
         var items: [WindowItem] = []
         var elements: [WindowItem.ID: AXUIElement] = [:]
+        var frames: [(id: WindowItem.ID, frame: StackingMatcher.Frame)] = []
         let ownPID = ProcessInfo.processInfo.processIdentifier
 
         let apps = NSWorkspace.shared.runningApplications.filter {
@@ -78,17 +79,28 @@ final class WindowProvider {
                 )
                 let item = WindowItem(
                     id: id,
-                    appName: app.localizedName ?? "",
+                    appName: Self.name(of: app),
                     title: attribute(window, kAXTitleAttribute) ?? "",
                     isMinimized: attribute(window, kAXMinimizedAttribute) ?? false
                 )
                 items.append(item)
                 elements[id] = window
+                if !item.isMinimized, let frame = frame(of: window) {
+                    frames.append((id: id, frame: frame))
+                }
             }
         }
 
+        let stackingOrder = StackingMatcher.stackingOrder(
+            windows: frames,
+            screenWindows: Self.screenWindows()
+        )
         return Snapshot(
-            items: WindowOrdering.ordered(items, recency: recency),
+            items: WindowOrdering.ordered(
+                items,
+                recency: recency,
+                stackingOrder: stackingOrder
+            ),
             elements: elements
         )
     }
@@ -101,17 +113,53 @@ final class WindowProvider {
         return value as? T
     }
 
-    /// Starts the recency order from the on-screen stacking order of app windows, so the first switch after launch is already sensible. Reading owner process ids needs no Screen Recording permission.
-    private func seedRecencyFromScreenOrder() {
-        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
-        guard let info = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return }
+    private func frame(of window: AXUIElement) -> StackingMatcher.Frame? {
+        guard let positionValue: AXValue = attribute(window, kAXPositionAttribute),
+              let sizeValue: AXValue = attribute(window, kAXSizeAttribute) else { return nil }
+        var position = CGPoint.zero
+        var size = CGSize.zero
+        guard AXValueGetValue(positionValue, .cgPoint, &position),
+              AXValueGetValue(sizeValue, .cgSize, &size) else { return nil }
+        return StackingMatcher.Frame(
+            x: position.x,
+            y: position.y,
+            width: size.width,
+            height: size.height
+        )
+    }
 
-        var frontToBack: [Int32] = []
-        for window in info {
+    /// Display name of an app, never empty, so a row is always identifiable.
+    private static func name(of app: NSRunningApplication) -> String {
+        app.localizedName ?? app.bundleIdentifier ?? app.executableURL?.lastPathComponent ?? "pid \(app.processIdentifier)"
+    }
+
+    /// Normal-level on-screen windows, front to back. Owner process ids and bounds need no Screen Recording permission (window titles would).
+    private static func screenWindows() -> [StackingMatcher.ScreenWindow] {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        guard let info = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return [] }
+
+        return info.compactMap { window in
             guard (window[kCGWindowLayer as String] as? Int) == 0,
                   let pid = window[kCGWindowOwnerPID as String] as? Int32,
-                  !frontToBack.contains(pid) else { continue }
-            frontToBack.append(pid)
+                  let boundsInfo = window[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsInfo) else { return nil }
+            return StackingMatcher.ScreenWindow(
+                pid: pid,
+                frame: StackingMatcher.Frame(
+                    x: bounds.origin.x,
+                    y: bounds.origin.y,
+                    width: bounds.width,
+                    height: bounds.height
+                )
+            )
+        }
+    }
+
+    /// Starts the app recency order from the on-screen stacking order, so apps whose windows cannot be matched by frame are still ordered sensibly right after launch.
+    private func seedRecencyFromScreenOrder() {
+        var frontToBack: [Int32] = []
+        for window in Self.screenWindows() where !frontToBack.contains(window.pid) {
+            frontToBack.append(window.pid)
         }
 
         frontToBack.reversed().forEach { recency.didActivate($0) }

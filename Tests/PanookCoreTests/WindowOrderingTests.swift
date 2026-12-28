@@ -52,6 +52,60 @@ final class WindowOrderingTests: XCTestCase {
         XCTAssertEqual(titles, ["Safari visible", "Terminal visible", "Safari minimized"])
     }
 
+    func testeStackingOrderPutsPreviousWindowOfSameAppSecond() {
+        let safariFront = window(pid: 1, index: 0, title: "Safari front")
+        let safariBehind = window(pid: 1, index: 1, title: "Safari behind")
+        let terminal = window(pid: 2, index: 0, title: "Terminal")
+        let stacking = [
+            safariFront.id: 0,
+            safariBehind.id: 1,
+            terminal.id: 2
+        ]
+        let recency = AppRecencyTracker(order: [1, 2])
+
+        let titles = WindowOrdering.ordered(
+            [terminal, safariBehind, safariFront],
+            recency: recency,
+            stackingOrder: stacking
+        ).map(\.title)
+
+        XCTAssertEqual(titles, ["Safari front", "Safari behind", "Terminal"])
+    }
+
+    func testeStackingOrderPutsOtherAppSecondWhenItIsBehind() {
+        let safariFront = window(pid: 1, index: 0, title: "Safari front")
+        let safariBack = window(pid: 1, index: 1, title: "Safari back")
+        let terminal = window(pid: 2, index: 0, title: "Terminal")
+        let stacking = [
+            safariFront.id: 0,
+            terminal.id: 1,
+            safariBack.id: 2
+        ]
+        let recency = AppRecencyTracker(order: [1, 2])
+
+        let titles = WindowOrdering.ordered(
+            [safariFront, safariBack, terminal],
+            recency: recency,
+            stackingOrder: stacking
+        ).map(\.title)
+
+        XCTAssertEqual(titles, ["Safari front", "Terminal", "Safari back"])
+    }
+
+    func testeUnmatchedVisibleWindowsFollowStackedOnes() {
+        let stacked = window(pid: 2, index: 0, title: "Stacked")
+        let unmatched = window(pid: 1, index: 0, title: "Unmatched")
+        let recency = AppRecencyTracker(order: [1, 2])
+
+        let titles = WindowOrdering.ordered(
+            [unmatched, stacked],
+            recency: recency,
+            stackingOrder: [stacked.id: 0]
+        ).map(\.title)
+
+        XCTAssertEqual(titles, ["Stacked", "Unmatched"])
+    }
+
     func testeIsSwitchableOnlyForStandardWindows() {
         XCTAssertTrue(WindowOrdering.isSwitchable(subrole: "AXStandardWindow"))
         XCTAssertFalse(WindowOrdering.isSwitchable(subrole: "AXDialog"))
