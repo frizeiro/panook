@@ -75,7 +75,7 @@ cp -R build/Panook.app /Applications/
 open /Applications/Panook.app
 ```
 
-`scripts/build-app.sh` signs the app with an Apple Development certificate. Set `TEAM_ID` at the top of the script to your own team id; `security find-identity -v -p codesigning` lists yours.
+`scripts/build-app.sh` signs the app with an Apple Development certificate of one team. Pass yours in `TEAM_ID` (`TEAM_ID=ABCDE12345 scripts/build-app.sh`). Your team id is in Xcode › Settings › Accounts, or under Membership on developer.apple.com.
 
 Grant **Accessibility** when asked, then turn on **Launch at Login** from the menu bar icon. The login item points to the app's location, so keep the copy in `/Applications`.
 

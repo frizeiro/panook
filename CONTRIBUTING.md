@@ -18,7 +18,7 @@ Thanks for wanting to help. Panook stays small on purpose: it asks for broad Acc
 
 ```sh
 swift test                 # must pass
-scripts/build-app.sh       # set TEAM_ID to your own team first
+TEAM_ID=<your team id> scripts/build-app.sh
 open build/Panook.app
 ```
 

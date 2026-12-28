@@ -45,6 +45,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E15 Regras de título configuráveis e menu reordenado | ✅ código · ⏳ validação manual | E10 |
 | E16 Janelas de todos os Spaces pela API interna, com volta ao modo atual | ✅ validado | E07, E09 |
 | E17 Internacionalização | ✅ código · ⏳ revisão das traduções | E15 |
+| E18 Distribuição: Developer ID, notarização e Homebrew | ✅ scripts · ⏸️ parada por decisão do dev | E14 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -158,6 +159,16 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Testes:** `LocalizationCatalogTests` (toda chave em todos os idiomas, mesmos `%@`/`%lld`, idiomas iguais aos do `Info.plist`).
 - **Validação:** revisão das traduções por falantes; conferir o layout da tela Sobre e da janela de renomear em alemão e japonês.
 
+### E18 — Distribuição
+
+- **Objetivo:** instalar com `brew install --cask frizeiro/tap/panook`, sem aviso do Gatekeeper.
+- **Status:** scripts prontos; a primeira release (certificado, notarização, release no GitHub e tap) fica para depois, por decisão do dev.
+- **Contexto:** desde setembro de 2026 o Homebrew desativa casks que falham no Gatekeeper, e o `--no-quarantine` foi descontinuado; sem Developer ID e notarização, a cask não serve.
+- **Build:** `SIGNING=distribution scripts/build-app.sh` assina com a identidade "Developer ID Application" do time `TEAM_ID` (variável de ambiente; padrão `SWAKFB6A2G`), com carimbo de tempo seguro e binário universal (arm64 e x86_64).
+- **Release:** `scripts/release.sh` exige a árvore limpa, gera `build/Panook-<versão>.zip`, notariza (`notarytool`, perfil `panook-notary` no chaveiro), grampeia, confere com `spctl` e escreve `build/panook.rb`. Não publica: a tag, a release no GitHub e o tap ficam com o dev.
+- **Passos do dev, uma vez:** criar a identidade "Developer ID Application" (Xcode › Settings › Accounts › Manage Certificates); `xcrun notarytool store-credentials panook-notary --apple-id <e-mail> --team-id SWAKFB6A2G` com uma senha de app; criar o repositório `frizeiro/homebrew-tap`.
+- **Depois:** GitHub Actions para a release (certificado e credenciais nos secrets); o repositório oficial do Homebrew quando o projeto tiver a popularidade mínima exigida.
+
 ## Decisões tomadas na implementação
 
 | # | Decisão | Motivo |
@@ -190,10 +201,11 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D39 | Menu agrupado por função, com Sobre e Sair no fim; o menu se reconstrói ao abrir (E15) | Replace ⌘Tab e Launch at Login são preferências e ficam juntos; renomear e regras tratam de nomes; o aviso das regras e o estado do login ficam sempre atuais |
 | D40 | Revê a D25: janelas de todos os Spaces pela API interna (E16), carregada em tempo de execução, com volta automática à memória de janelas e aviso no menu; desligável | Pedido do dev; a lista completa ao abrir vale o risco com o fallback; nenhuma permissão a mais |
 | D41 | String Catalog fora do SwiftPM, compilado no `build-app.sh`; 10 idiomas; termos do próprio macOS em cada idioma (E17) | O app é montado à mão, então o catálogo vai direto para o bundle, sem `Bundle.module`; a escolha do idioma fica com o sistema |
+| D42 | Distribuição por zip notarizado na GitHub Release e cask num tap próprio; build de distribuição universal (E18) | O Homebrew exige notarização; zip é o formato mais simples para cask; Macs Intel ainda rodam macOS 14 |
 
 ## Fora do escopo da v1
 
-- Homebrew tap, notarização e GitHub Releases (depende do Developer ID pessoal). O DMG pelo GitHub Actions está nas pendências.
+- Repositório oficial do Homebrew (exige popularidade mínima); a distribuição pelo tap próprio está na E18.
 - Filtro por digitação e atalho configurável.
 - Mac App Store (o sandbox não permite o uso da Acessibilidade para isso).
 
@@ -203,10 +215,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 ## Pendências
 
-- Primeiro push do `main` para o `frizeiro/panook` (feito pelo dev).
-- GitHub Actions para gerar um DMG a cada push no branch principal. Pontos a resolver: o checkout precisa de `fetch-depth: 0` (a versão conta os commits); o `build-app.sh` hoje aborta sem o certificado do time, então o CI precisa de assinatura ad-hoc ou do certificado nos secrets; sem Developer ID e notarização, quem baixar o DMG vê o aviso do Gatekeeper; o branch principal deste repositório é `main`.
-
-- E09: na primeira abertura do painel depois de trocar de aba, o Terminal ainda apareceu várias vezes; nas seguintes, uma linha por janela. O `log stream --level debug` não mostrou nenhum log do Panook, então não foi possível confirmar se os avisos de troca de aba chegam ou se as abas só saem na releitura do painel.
+- GitHub Actions para a release (E18): checkout com `fetch-depth: 0` (a versão conta os commits), o certificado Developer ID e as credenciais do `notarytool` nos secrets, e o `scripts/release.sh` como passo principal; o branch principal é `main`.
 
 - Validação manual (E02, E04, E05, E06): conceder a Acessibilidade, alternar entre 2 janelas do Safari e 2 do Terminal (toque rápido, painel, `Shift`, setas, `Esc`, clique, janela minimizada) e ligar/desligar o "Launch at Login".
 - A leitura das janelas roda na thread principal a cada sessão; com muitos apps, ou um app lento perto do timeout, o painel pode demorar a abrir. Medir no uso real antes de otimizar.

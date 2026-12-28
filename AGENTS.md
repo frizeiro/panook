@@ -13,7 +13,8 @@ A menu bar window switcher for macOS: one row per window, across apps and Spaces
 - Title clean-ups that only rewrite the title text belong in `TitleRules.defaults` (so users can change them), not in code. Code is only for values read from Accessibility, like Safari's site and profile icon.
 - `Tests/PanookCoreTests`: XCTest tests for `PanookCore`.
 - `Resources`: `Info.plist`, `AppIcon.icns` and `Localizable.xcstrings` (every text the app shows, in all its languages; compiled by `build-app.sh`).
-- `scripts/build-app.sh`: builds, versions and signs `build/Panook.app`.
+- `scripts/build-app.sh`: builds, versions and signs `build/Panook.app` (`SIGNING=distribution` for a Developer ID, universal build).
+- `scripts/release.sh`: maintainer only: notarizes a release zip and writes the Homebrew cask in `build/`. It publishes nothing; tags, GitHub Releases and the tap are published by the maintainer.
 - `scripts/make-icon.swift`: draws the app icon and regenerates `Resources/AppIcon.icns`.
 - `docs/assets/icon.png`: the 256 px icon shown in the README. After changing the icon, export it again with `sips -s format png -z 256 256 Resources/AppIcon.icns --out docs/assets/icon.png`.
 - `docs/planos/PLANO_PANOOK.md`: the maintainer's plan (in Portuguese): stages, decisions and open items.
@@ -29,7 +30,7 @@ open build/Panook.app
 
 - SwiftPM builds into `.build/` and the app is assembled in `build/`. Do not build elsewhere.
 - The version is automatic: `0.1.N`, where `N` is `git rev-list --count HEAD`. Never set it by hand, and never rewrite published history, since that changes the version.
-- `build-app.sh` signs only with the Apple Development identity of team `TEAM_ID` and aborts if it is missing. Contributors set their own team locally to build, but a different `TEAM_ID` is never committed, and the script never falls back to another identity.
+- `build-app.sh` signs only with an identity of team `TEAM_ID` (environment variable; the maintainer's team by default) and aborts if it is missing. Contributors pass their own team in the environment; the default in the script never changes, and the script never falls back to another identity.
 - A new build replaces the app, so macOS may ask for Accessibility again. Accessibility behavior cannot be unit tested: say what was tested on a real Mac and what was not.
 
 ## Rules
