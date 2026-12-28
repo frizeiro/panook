@@ -1,1 +1,27 @@
-/Users/Shared/Lab/Projects/mobile-utils/agents-ai/global/sensitive.ignore
+# Files AI coding agents must not read: secrets, credentials, keys and certificates.
+# Same syntax as .gitignore; lines starting with ! are exceptions.
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+google-services.json
+GoogleService-Info.plist
+service-account-key.json
+signing-key.json
+sentry.properties
+Secrets.apple
+local.properties
+credenciais/**
+secrets/**
+
+# Keys and certificates
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.cer
