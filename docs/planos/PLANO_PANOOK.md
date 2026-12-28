@@ -15,7 +15,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D3 | Dois alvos: `PanookCore` (lógica pura, testável) e `Panook` (AppKit + Accessibility) | Testar ordenação, filtro e navegação sem depender de janelas reais |
 | D4 | Atalho padrão **`Option + Tab`** (com `Shift` volta), segurar `Option` e soltar confirma, `Esc` cancela, setas navegam | Mantém o `Cmd + Tab` nativo intacto. Hotkey via `RegisterEventHotKey` (Carbon, sem permissão) |
 | D5 | Janelas via Accessibility API pública (`AXUIElement`, `kAXWindowsAttribute`), **sem API privada** e sem `CGWindowList`/Gravação de Tela | Segurança e estabilidade entre versões do macOS |
-| D6 | Ordem: apps pela ativação mais recente (`NSWorkspace.didActivateApplicationNotification`), janelas de cada app na ordem que o AX devolve (frente → trás) | Aproxima o "mais recente primeiro" sem API privada |
+| D6 | Ordem: janelas visíveis pela pilha da tela (frente → trás, via D20); as que não casam, por app mais recente (`NSWorkspace.didActivateApplicationNotification`) e na ordem do AX; minimizadas por último | "Mais recente primeiro" por janela, sem API privada |
 | D7 | Janelas minimizadas entram na lista (marcadas) e são restauradas ao escolher | Senão some janela que o usuário procura |
 | D8 | Foco: `kAXRaiseAction` + `kAXMainAttribute` + ativação do app | Caminho público e suficiente para Safari/Terminal |
 | D9 | Assinatura **só** com `Apple Development: Felipe Frizeiro`, time `SWAKFB6A2G`, escolhida pelo time no script; aborta se não achar (nunca cai em certificado de outro time) | Identidade pessoal e estável, para o macOS não pedir a permissão a cada build |
@@ -55,7 +55,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 ### E04 — Leitura das janelas (AX) e foco
 
-- **Objetivo:** `WindowProvider` lê as janelas dos apps `.regular` pelo AX (ignora janelas sem título vazias/auxiliares, sheets e popovers pelo `kAXSubrole` padrão `AXStandardWindow`); `WindowFocuser` restaura, eleva e ativa.
+- **Objetivo:** `WindowProvider` lê as janelas dos apps `.regular` pelo AX, só as de `kAXSubrole` `AXStandardWindow` (ficam de fora sheets, painéis e popovers; janelas sem título entram com o nome do app); `WindowFocuser` restaura, eleva e ativa.
 - **Validação:** manual com 2 janelas do Safari e 2 do Terminal.
 
 ### E05 — Atalho global e painel
@@ -77,7 +77,12 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D16 | A soltura do `Option` é lida por `NSEvent.modifierFlags` num timer de 30 ms que só existe durante a sessão | Funciona antes de o painel virar janela-chave e sem permissão extra (Input Monitoring); parado, nada roda |
 | D17 | O Panook se ativa no início da sessão e cede a ativação ao app escolhido (`yieldActivation`); como reforço, pede `kAXFrontmostAttribute` ao app | A ativação cooperativa do macOS 14+ pode recusar a troca vinda de um app em segundo plano |
 | D18 | A ordem inicial dos apps vem da pilha de janelas na tela (`CGWindowListCopyWindowInfo`, só o pid do dono) | Primeira troca depois de abrir já faz sentido; ler o pid não exige Gravação de Tela |
-| D19 | Timeout de 0,25 s por chamada de AX a cada app | Um app travado não congela o painel |
+| D19 | Timeout de 0,25 s por chamada de AX, na leitura e no foco | Um app travado não congela o Panook |
+| D20 | A posição de cada janela na pilha vem do casamento entre o AX (pid + posição + tamanho) e o `CGWindowListCopyWindowInfo` (pid + bounds), com tolerância de 1 ponto | Toque rápido volta à janela anterior mesmo dentro do mesmo app; pid e bounds não exigem Gravação de Tela |
+| D21 | `Esc` devolve a ativação ao app que estava na frente; perder o foco do painel por clique fora não devolve | O usuário volta para onde estava; no clique ele já escolheu outro lugar |
+| D22 | Sem a permissão, o atalho pede a Acessibilidade uma vez por execução; depois só o menu indica o estado | Não repetir o alerta do sistema |
+| D23 | Se o `Option + Tab` não puder ser registrado (outro app já o usa), o menu mostra "Shortcut In Use by Another App" | Falha visível em vez de silêncio |
+| D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1
 

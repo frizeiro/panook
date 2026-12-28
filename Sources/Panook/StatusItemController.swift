@@ -27,6 +27,13 @@ final class StatusItemController: NSObject {
         statusItem.menu = menu
     }
 
+    // MARK: - Internal Variables
+
+    /// Whether Option+Tab could be registered; the menu says so when it could not.
+    var isShortcutAvailable = true {
+        didSet { rebuildMenu() }
+    }
+
     // MARK: - Internal Methods
 
     /// Rebuilds the menu so it reflects the current state (e.g. permission granted).
@@ -80,7 +87,7 @@ final class StatusItemController: NSObject {
         }
 
         let shortcutItem = NSMenuItem(
-            title: "Switch Windows",
+            title: isShortcutAvailable ? "Switch Windows" : "Shortcut In Use by Another App",
             action: nil,
             keyEquivalent: "\t"
         )

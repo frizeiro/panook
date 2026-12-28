@@ -20,6 +20,9 @@ final class HotKey {
         case backward = 2
     }
 
+    /// Whether the handler and both shortcuts were registered. False when another app already owns Option+Tab.
+    private(set) var isAvailable = true
+
     // MARK: - Static Private Variables
 
     /// Four-char code 'PNOK' that tags Panook's hot keys.
@@ -66,7 +69,7 @@ final class HotKey {
         )
         let userData = Unmanaged.passUnretained(self).toOpaque()
 
-        InstallEventHandler(
+        let status = InstallEventHandler(
             GetApplicationEventTarget(),
             { _, event, userData in
                 guard let event, let userData else { return OSStatus(eventNotHandledErr) }
@@ -98,6 +101,10 @@ final class HotKey {
             userData,
             &handlerRef
         )
+        if status != noErr {
+            isAvailable = false
+            NSLog("Panook: could not install the hot key handler (status \(status))")
+        }
     }
 
     private func register(
@@ -120,6 +127,7 @@ final class HotKey {
         if status == noErr, let ref {
             hotKeyRefs.append(ref)
         } else {
+            isAvailable = false
             NSLog("Panook: could not register hot key \(action) (status \(status))")
         }
     }

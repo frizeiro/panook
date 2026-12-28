@@ -13,6 +13,7 @@ TEAM_ID="SWAKFB6A2G"
 CONFIG="${1:-release}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/build/Panook.app"
+STAGING="$ROOT/build/Panook.staging.app"
 
 cd "$ROOT"
 
@@ -20,11 +21,14 @@ echo "==> swift build -c $CONFIG"
 swift build -c "$CONFIG" --product Panook
 BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
 
-echo "==> Packaging $APP"
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/Panook" "$APP/Contents/MacOS/Panook"
-cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
+# The bundle is assembled and signed in a staging folder; the previous
+# build/Panook.app is only replaced once the new one is signed.
+echo "==> Packaging"
+rm -rf "$STAGING"
+trap 'rm -rf "$STAGING"' EXIT
+mkdir -p "$STAGING/Contents/MacOS" "$STAGING/Contents/Resources"
+cp "$BIN_DIR/Panook" "$STAGING/Contents/MacOS/Panook"
+cp "$ROOT/Resources/Info.plist" "$STAGING/Contents/Info.plist"
 
 echo "==> Looking for an Apple Development identity of team $TEAM_ID"
 IDENTITY=""
@@ -48,12 +52,14 @@ if [ -z "$IDENTITY" ]; then
 fi
 
 echo "==> Signing"
-codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
+codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$STAGING"
 
-TEAM_SIGNED="$(codesign -dv "$APP" 2>&1 | awk -F= '/^TeamIdentifier=/ { print $2 }')"
+TEAM_SIGNED="$(codesign -dv "$STAGING" 2>&1 | awk -F= '/^TeamIdentifier=/ { print $2 }')"
 if [ "$TEAM_SIGNED" != "$TEAM_ID" ]; then
     echo "error: signed with team '$TEAM_SIGNED', expected '$TEAM_ID'." >&2
     exit 1
 fi
 
+rm -rf "$APP"
+mv "$STAGING" "$APP"
 echo "==> Done: $APP (team $TEAM_SIGNED)"

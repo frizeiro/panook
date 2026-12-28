@@ -34,6 +34,8 @@ final class SwitcherController {
     private var modifierTimer: Timer?
     private var keyMonitor: Any?
     private var showTask: Task<Void, Never>?
+    private var previousApp: NSRunningApplication?
+    private var hasRequestedPermission = false
     nonisolated(unsafe) private var resignObserver: NSObjectProtocol?
 
     // MARK: - Life Cycle
@@ -55,7 +57,7 @@ final class SwitcherController {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.cancel()
+                self?.cancel(restoringFocus: false)
             }
         }
     }
@@ -70,7 +72,11 @@ final class SwitcherController {
 
     func handle(_ action: HotKey.Action) {
         guard permission.isGranted else {
-            permission.request()
+            // Ask once per run; after that the menu shows how to grant access.
+            if !hasRequestedPermission {
+                hasRequestedPermission = true
+                permission.request()
+            }
             return
         }
 
@@ -92,6 +98,7 @@ final class SwitcherController {
             cursor.select(snapshot.items.count - 1)
         }
         isActive = true
+        previousApp = NSWorkspace.shared.frontmostApplication
 
         // Being the active app lets the panel take key events and lets activation be handed to the chosen app.
         NSApp.activate()
@@ -143,9 +150,16 @@ final class SwitcherController {
         }
     }
 
-    private func cancel() {
+    /// Closes the session without switching. With `restoringFocus`, hands activation back to the app that was in front (Esc); not when the panel lost focus because the user already clicked elsewhere.
+    private func cancel(restoringFocus: Bool) {
         guard isActive else { return }
+        let previousApp = previousApp
         end()
+
+        if restoringFocus, let previousApp, !previousApp.isTerminated {
+            NSApp.yieldActivation(to: previousApp)
+            previousApp.activate()
+        }
     }
 
     private func end() {
@@ -158,6 +172,7 @@ final class SwitcherController {
             NSEvent.removeMonitor(keyMonitor)
         }
         keyMonitor = nil
+        previousApp = nil
         panel.orderOut(nil)
         snapshot = .empty
     }
@@ -190,7 +205,7 @@ final class SwitcherController {
     private func handleKey(_ keyCode: Int) -> Bool {
         switch keyCode {
         case 53:
-            cancel()
+            cancel(restoringFocus: true)
         case 36, 76:
             confirm()
         case 125, 124:

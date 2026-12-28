@@ -25,7 +25,7 @@ The native Cmd+Tab keeps working as usual.
 
 - **Small enough to read.** A few hundred lines of Swift, no dependencies. You can audit everything you grant access to.
 - **No Screen Recording permission.** Panook shows icons and titles, not thumbnails.
-- **Idle means idle.** No polling while you are not switching; about 45 MB of memory and 0% CPU at rest on an Apple Silicon Mac.
+- **Idle means idle.** No polling while you are not switching. Measured with `ps` right after launch on an Apple Silicon Mac: about 45 MB of memory and 0% CPU.
 - **Public APIs only.** No private frameworks.
 
 ## Permissions
@@ -47,14 +47,14 @@ open build/Panook.app
 
 `scripts/build-app.sh` signs the app with the maintainer's Apple Development identity. To build with your own, change `TEAM_ID` at the top of the script to your team id (`security find-identity -v -p codesigning` lists your identities).
 
-Then turn on **Launch at Login** from the menu bar icon.
+Copy `build/Panook.app` to `/Applications` and open it from there, then turn on **Launch at Login** from the menu bar icon. The login item points to the app's location, so it stops working if that copy is moved or deleted.
 
 Requires macOS 14 or later and Xcode with Swift 6.
 
 ## Known limitations
 
 - Only windows on the current Space are listed (the Accessibility API does not see other Spaces).
-- Windows are ordered by how recently each **app** was used; inside an app, front to back. Minimized windows come last.
+- Visible windows are ordered front to back as they are stacked on screen, so the second one is the window you used before. Windows that cannot be matched to the screen fall back to app order; minimized windows come last.
 - The shortcut is fixed to Option+Tab for now.
 
 ## Development

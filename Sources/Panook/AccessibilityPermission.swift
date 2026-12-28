@@ -59,7 +59,10 @@ final class AccessibilityPermission {
     /// Shows the system prompt that leads the user to the Accessibility settings.
     func request() {
         let options = [Self.promptOptionKey: true] as CFDictionary
-        isGranted = AXIsProcessTrustedWithOptions(options)
+        let granted = AXIsProcessTrustedWithOptions(options)
+        guard granted != isGranted else { return }
+        isGranted = granted
+        onChange?(granted)
     }
 
     /// Opens Privacy & Security › Accessibility in System Settings.

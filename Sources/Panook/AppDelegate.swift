@@ -36,8 +36,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             permission: permission
         )
         self.switcher = switcher
-        hotKey = HotKey { [weak switcher] action in
+        let hotKey = HotKey { [weak switcher] action in
             switcher?.handle(action)
         }
+        self.hotKey = hotKey
+        statusItemController.isShortcutAvailable = hotKey.isAvailable
     }
 }
