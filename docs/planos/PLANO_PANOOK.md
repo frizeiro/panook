@@ -36,7 +36,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E06 Abrir no login, README e polimento | ✅ código · ⏳ validação manual | E05 |
 | E07 Janelas de outros Spaces (memória de janelas) | ✅ validado | E05 |
 | E08 Observadores de janela (`AXObserver`) | ✅ código · ⏳ validação manual | E07 |
-| E09 Abas nativas: uma linha por janela | ✅ código · ⚠️ validação parcial | E08 |
+| E09 Abas nativas: uma linha por janela | ✅ validado | E08 |
+| E10 Títulos mais claros (Safari e Terminal) | ✅ código · ⏳ validação manual | E09 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -85,6 +86,13 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Fatos medidos:** abas de fundo têm a mesma moldura da selecionada (inclusive em tela cheia); trocar de aba gera só `kAXMainWindowChangedNotification`; o aviso de troca de Space chega antes do aviso de janela.
 - **Testes:** `TabDetectorTests`.
 
+### E10 — Títulos mais claros
+
+- **Terminal:** sem o sufixo de tamanho (`— 135×35`).
+- **Safari:** sem o prefixo do grupo de abas (só quando bate exatamente com o grupo da janela); domínio da aba atual ao lado do nome do app; ícone do perfil antes dele.
+- **Fonte dos dados:** barra de ferramentas da janela pelo AX — botão de grupos (`TabGroupPickerButton?TabGroup=…&Icon=…`) e campo de endereço (`WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD`). O Safari não expõe o nome do perfil, só o ícone. Leitura medida em 3,5 ms por janela.
+- **Testes:** `TitleFormatterTests`.
+
 ### E06 — Abrir no login, README e polimento
 
 - **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
@@ -109,6 +117,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D27 | `AXObserver` por app para janela criada e foco (E08); a API privada fica de fora por enquanto | Custo quase zero e corrige a ordem dentro do mesmo app; a API privada só evitaria a primeira visita aos Spaces depois de abrir o Panook |
 | D28 | Aba de fundo = listada na época de Space atual + sumiu da lista + mesma moldura de janela listada do mesmo app (E09); a releitura após mudança de foco espera 300 ms | Duas telas cheias do mesmo app têm a mesma moldura; a época de Space evita confundir com janela de outro Space |
 | D29 | Logs de depuração (`os.Logger`, nível debug, subsistema `io.github.frizeiro.panook`) nos eventos de Space, foco e abas | Diagnóstico no Mac do usuário sem gravar nada em disco |
+| D30 | Identificação do Safari pelo ícone do perfil (SF Symbol do botão de grupos), domínio da aba e título sem o grupo de abas; Terminal sem o tamanho (E10) | O nome do perfil não é exposto pelo AX; o ícone é o que distingue perfis |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1

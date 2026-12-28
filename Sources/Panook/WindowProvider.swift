@@ -98,11 +98,9 @@ final class WindowProvider {
                 continue
             }
 
-            let item = WindowItem(
-                id: entry.id,
-                appName: Self.name(of: app),
-                title: Self.attribute(entry.element, kAXTitleAttribute) ?? "",
-                isMinimized: Self.attribute(entry.element, kAXMinimizedAttribute) ?? false
+            let item = Self.item(
+                for: entry,
+                app: app
             )
             items.append(item)
             elements[entry.id] = entry.element
@@ -398,6 +396,37 @@ final class WindowProvider {
             y: position.y,
             width: size.width,
             height: size.height
+        )
+    }
+
+    /// Builds the row of a window, with the per-app clean-ups: Terminal without the size suffix; Safari without the tab group prefix, with the site and the profile icon.
+    private static func item(
+        for entry: WindowCache.Entry,
+        app: NSRunningApplication
+    ) -> WindowItem {
+        var title: String = attribute(entry.element, kAXTitleAttribute) ?? ""
+        var detail: String?
+        var symbolName: String?
+
+        switch app.bundleIdentifier {
+        case "com.apple.Terminal":
+            title = TitleFormatter.terminalTitle(title)
+        case SafariWindowReader.bundleIdentifier:
+            let details = SafariWindowReader.details(of: entry.element)
+            title = TitleFormatter.safariTitle(title, tabGroup: details.tabGroup)
+            detail = TitleFormatter.domain(of: details.address)
+            symbolName = details.profileSymbol
+        default:
+            break
+        }
+
+        return WindowItem(
+            id: entry.id,
+            appName: name(of: app),
+            title: title,
+            isMinimized: attribute(entry.element, kAXMinimizedAttribute) ?? false,
+            detail: detail,
+            symbolName: symbolName
         )
     }
 

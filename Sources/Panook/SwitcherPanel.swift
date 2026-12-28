@@ -16,6 +16,8 @@ final class SwitcherPanel: NSPanel {
     struct Row {
         let title: String
         let appName: String
+        let detail: String?
+        let symbolName: String?
         let icon: NSImage?
         let isMinimized: Bool
     }
@@ -193,6 +195,7 @@ private final class WindowCellView: NSTableCellView {
 
     private let iconView = NSImageView()
     private let titleField = NSTextField(labelWithString: "")
+    private let symbolView = NSImageView()
     private let appField = NSTextField(labelWithString: "")
 
     // MARK: - Life Cycle
@@ -209,8 +212,10 @@ private final class WindowCellView: NSTableCellView {
         appField.textColor = .secondaryLabelColor
         appField.lineBreakMode = .byTruncatingTail
         appField.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        symbolView.contentTintColor = .secondaryLabelColor
+        symbolView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
 
-        let stack = NSStackView(views: [iconView, titleField, appField])
+        let stack = NSStackView(views: [iconView, titleField, symbolView, appField])
         stack.orientation = .horizontal
         stack.spacing = 8
         stack.edgeInsets = NSEdgeInsets(
@@ -242,6 +247,16 @@ private final class WindowCellView: NSTableCellView {
         iconView.alphaValue = row.isMinimized ? 0.5 : 1
         titleField.stringValue = row.title
         titleField.textColor = row.isMinimized ? .secondaryLabelColor : .labelColor
-        appField.stringValue = row.isMinimized ? "\(row.appName) · minimized" : row.appName
+        let parts = [row.appName, row.detail, row.isMinimized ? "minimized" : nil].compactMap { $0 }
+        appField.stringValue = parts.joined(separator: " · ")
+
+        let symbol = row.symbolName.flatMap {
+            NSImage(
+                systemSymbolName: $0,
+                accessibilityDescription: "Profile"
+            )
+        }
+        symbolView.image = symbol
+        symbolView.isHidden = symbol == nil
     }
 }

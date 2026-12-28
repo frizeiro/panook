@@ -126,6 +126,8 @@ final class SwitcherController {
             SwitcherPanel.Row(
                 title: item.displayTitle,
                 appName: item.appName,
+                detail: item.detail,
+                symbolName: item.symbolName,
                 icon: NSRunningApplication(processIdentifier: item.pid)?.icon,
                 isMinimized: item.isMinimized
             )

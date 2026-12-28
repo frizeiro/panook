@@ -26,6 +26,12 @@ public struct WindowItem: Identifiable, Equatable, Sendable {
     public let title: String
     public let isMinimized: Bool
 
+    /// Extra context shown next to the app name, such as the site of a browser tab.
+    public let detail: String?
+
+    /// SF Symbol that tells similar windows apart, such as the icon of a Safari profile.
+    public let symbolName: String?
+
     public var pid: Int32 { id.pid }
 
     /// Text shown in the list: the window title, or the app name for untitled windows.
@@ -39,11 +45,15 @@ public struct WindowItem: Identifiable, Equatable, Sendable {
         id: ID,
         appName: String,
         title: String,
-        isMinimized: Bool
+        isMinimized: Bool,
+        detail: String? = nil,
+        symbolName: String? = nil
     ) {
         self.id = id
         self.appName = appName
         self.title = title
         self.isMinimized = isMinimized
+        self.detail = detail
+        self.symbolName = symbolName
     }
 }
