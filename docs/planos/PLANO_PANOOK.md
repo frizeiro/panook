@@ -14,13 +14,13 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D2 | Build com **Swift Package Manager** (`swift build` / `swift test`), sem projeto do Xcode; um script empacota o `.app` | Sem `.xcodeproj` como combinado, e com testes (`swift test`), o que `swiftc` puro não dá. Build em `.build/`, o padrão do SwiftPM |
 | D3 | Dois alvos: `PanookCore` (lógica pura, testável) e `Panook` (AppKit + Accessibility) | Testar ordenação, filtro e navegação sem depender de janelas reais |
 | D4 | Atalho padrão **`Option + Tab`** (com `Shift` volta), segurar `Option` e soltar confirma, `Esc` cancela, setas navegam | Mantém o `Cmd + Tab` nativo intacto. Hotkey via `RegisterEventHotKey` (Carbon, sem permissão) |
-| D5 | Janelas via Accessibility API pública (`AXUIElement`, `kAXWindowsAttribute`), **sem API privada** e sem `CGWindowList`/Gravação de Tela | Segurança e estabilidade entre versões do macOS |
-| D6 | Ordem: janelas visíveis pela pilha da tela (frente → trás, via D20); as que não casam, por app mais recente (`NSWorkspace.didActivateApplicationNotification`) e na ordem do AX; minimizadas por último | "Mais recente primeiro" por janela, sem API privada |
+| D5 | Janelas via Accessibility API pública (`AXUIElement`, `kAXWindowsAttribute`), **sem API privada** e sem Gravação de Tela; do `CGWindowListCopyWindowInfo` só o pid e a moldura (D18, D20) | Segurança e estabilidade entre versões do macOS |
+| D6 | Ordem inicial: pilha da tela, depois app mais recente e ordem do AX; minimizadas por último. Substituída pela ordem por janela da D26 | "Mais recente primeiro" por janela, sem API privada |
 | D7 | Janelas minimizadas entram na lista (marcadas) e são restauradas ao escolher | Senão some janela que o usuário procura |
 | D8 | Foco: `kAXRaiseAction` + `kAXMainAttribute` + ativação do app | Caminho público e suficiente para Safari/Terminal |
 | D9 | Assinatura **só** com `Apple Development: Felipe Frizeiro`, time `SWAKFB6A2G`, escolhida pelo time no script; aborta se não achar (nunca cai em certificado de outro time) | Identidade pessoal e estável, para o macOS não pedir a permissão a cada build |
 | D10 | Código, README, mensagens de commit e UI em **inglês**; este plano em português | Projeto público, descoberta pelo GitHub/Homebrew |
-| D11 | Convenção do `SWIFT_CONTEXT.md` (cabeçalho, `// MARK: -`, `///`, testes com prefixo `teste`) | Padrão do autor |
+| D11 | Convenção Swift do autor (cabeçalho, `// MARK: -`, `///`, testes com prefixo `teste`), repetida no `AGENTS.md` e no `CONTRIBUTING.md` | Padrão do autor, visível para quem contribui |
 | D12 | Alvo mínimo: macOS 14 | APIs atuais (`SMAppService`, ativação cooperativa) sem malabarismo |
 | D13 | Licença MIT, © 2026 Felipe Frizeiro; nenhum código de outro projeto (AltTab é GPL) | Livre e sem contaminação de licença |
 
@@ -41,7 +41,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E11 Renomear janelas | ✅ validado | E10 |
 | E12 Opção de substituir o `Cmd + Tab` | ✅ validado | E05 |
 | E13 Ícone e tela Sobre | ✅ validado | E01 |
-| E14 Publicação: README público, versão automática | ✅ código · ⏳ repositório no GitHub | E13 |
+| E14 Publicação: README público, versão automática, repositório | ✅ · ⏳ primeiro push (dev) | E13 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -70,6 +70,11 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 - **Objetivo:** `HotKey` (Carbon), `SwitcherPanel` (`NSPanel` centralizado, ícone + título + nome do app, linha destacada), teclado (Tab/Shift+Tab/setas/Esc/Enter) e confirmação ao soltar `Option`.
 - **Validação:** manual; uso real por um dia.
+
+### E06 — Abrir no login, README e polimento
+
+- **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
+- **Validação:** liga/desliga o login; revisão do README.
 
 ### E07 — Janelas de outros Spaces
 
@@ -111,18 +116,15 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 ### E13 — Ícone e tela Sobre
 
 - **Ícone (proposta B, "leque"):** `scripts/make-icon.swift` desenha o ícone em todos os tamanhos e gera `Resources/AppIcon.icns` com o `iconutil`; o `build-app.sh` copia para o bundle (`CFBundleIconFile`). Barra de menus: versão monocromática desenhada em código (`StatusIcon`, imagem template).
-- **Sobre (versão clássica):** "About Panook" no topo do menu; ícone, nome, subtítulo, versão do bundle, o significado *pane + nook*, botões GitHub e MIT License, copyright. Os links apontam para `github.com/frizeiro/panook`, que ainda não existe.
+- **Sobre (versão clássica):** "About Panook" no topo do menu; ícone, nome, subtítulo, versão do bundle, o significado *pane + nook*, botões GitHub e MIT License, copyright. Os links apontam para `github.com/frizeiro/panook`.
 - **Propostas:** artefato "Panook: ícone e tela Sobre" (privado do dev).
 
 ### E14 — Publicação
 
 - **Versão:** `0.1.<número de commits>`, aplicada pelo `build-app.sh` no `Info.plist` do bundle (`CFBundleVersion` = número de commits). A tela Sobre mostra só a versão curta.
 - **Para o público:** README com ícone, recursos, uso, instalação, permissões e limitações; `CONTRIBUTING.md`; dados de exemplo neutros nos testes.
-
-### E06 — Abrir no login, README e polimento
-
-- **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
-- **Validação:** liga/desliga o login; revisão do README.
+- **Repositório:** `frizeiro/panook`, público, com descrição e tópicos; remoto `origin` pelo alias SSH pessoal. O histórico local foi reescrito antes do primeiro push para tirar dados reais dos exemplos, mantendo os 19 commits.
+- **Agentes de IA:** `AGENTS.md` próprio do projeto, com `CLAUDE.md` e `GEMINI.md` como links para ele; sem a pasta `ai/` do mobile-utils.
 
 ## Decisões tomadas na implementação
 
@@ -138,6 +140,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D21 | `Esc` devolve a ativação ao app que estava na frente; perder o foco do painel por clique fora não devolve | O usuário volta para onde estava; no clique ele já escolheu outro lugar |
 | D22 | Sem a permissão, o atalho pede a Acessibilidade uma vez por execução; depois só o menu indica o estado | Não repetir o alerta do sistema |
 | D23 | Se o `Option + Tab` não puder ser registrado (outro app já o usa), o menu mostra "Shortcut In Use by Another App" | Falha visível em vez de silêncio |
+| D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 | D25 | Janelas de outros Spaces vêm de uma memória das janelas já vistas (E07), com API pública; janelas de Spaces não visitados desde que o Panook abriu só aparecem depois de uma visita | Escolha do dev entre memória pública e API privada (`_AXUIElementCreateWithRemoteToken`); tentar a pública primeiro |
 | D26 | Ordem principal por janela focada mais recentemente (ativação de app, troca de Space e troca pelo Panook); depois pilha da tela; depois app mais recente | Com tela cheia cada Space tem uma janela só, e a pilha não diz qual foi a anterior |
 | D27 | `AXObserver` por app para janela criada e foco (E08); a API privada fica de fora por enquanto | Custo quase zero e corrige a ordem dentro do mesmo app; a API privada só evitaria a primeira visita aos Spaces depois de abrir o Panook |
@@ -150,12 +153,12 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D34 | Gmail mostrado como "Gmail - <conta>", tirando pasta e contagem de não lidos | Pedido do dev; a conta é o que distingue janelas do Gmail |
 | D35 | Ícone B ("leque") gerado por script Swift + `iconutil`, sem dependências; barra de menus com template desenhado em código; Sobre clássica (E13) | Escolha do dev entre quatro ícones e duas telas |
 | D36 | Versão `0.1.<número de commits>`, calculada no build | Pedido do dev; sem passo manual de versão |
-| D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
+| D37 | Instruções de agentes centralizadas num `AGENTS.md` próprio, em inglês; `CLAUDE.md` e `GEMINI.md` são links relativos para ele; sem `ai/context/` | Pedido do dev; projeto público, que não depende do mobile-utils |
 
 ## Fora do escopo da v1
 
-- Homebrew tap, DMG, notarização e GitHub Releases (depende do Developer ID pessoal).
-- Filtro por digitação, atalho configurável, janelas de outros Spaces, janelas em tela cheia de outros Spaces.
+- Homebrew tap, notarização e GitHub Releases (depende do Developer ID pessoal). O DMG pelo GitHub Actions está nas pendências.
+- Filtro por digitação e atalho configurável.
 - Mac App Store (o sandbox não permite o uso da Acessibilidade para isso).
 
 ## Limitações conhecidas
@@ -164,7 +167,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 ## Pendências
 
-- Criar o repositório público `frizeiro/panook` no GitHub: os botões da tela Sobre já apontam para ele.
+- Primeiro push do `main` para o `frizeiro/panook` (feito pelo dev).
 - GitHub Actions para gerar um DMG a cada push no branch principal. Pontos a resolver: o checkout precisa de `fetch-depth: 0` (a versão conta os commits); o `build-app.sh` hoje aborta sem o certificado do time, então o CI precisa de assinatura ad-hoc ou do certificado nos secrets; sem Developer ID e notarização, quem baixar o DMG vê o aviso do Gatekeeper; o branch principal deste repositório é `main`.
 
 - E09: na primeira abertura do painel depois de trocar de aba, o Terminal ainda apareceu várias vezes; nas seguintes, uma linha por janela. O `log stream --level debug` não mostrou nenhum log do Panook, então não foi possível confirmar se os avisos de troca de aba chegam ou se as abas só saem na releitura do painel.

@@ -69,7 +69,7 @@ Panook needs **Accessibility** (System Settings › Privacy & Security › Acces
 
 With **Replace ⌘Tab** on, a keyboard event tap catches Cmd+Tab and Cmd+Shift+Tab; every other key passes through untouched, and the tap exists only while the option is on.
 
-Idle cost, measured with `ps` right after launch on an Apple Silicon Mac: about 45 MB of memory and 0% CPU.
+Idle cost, measured with `ps` on an Apple Silicon Mac: about 45 MB of memory right after launch and about 75 MB after two hours of use, with 0% CPU while idle.
 
 ## Known limitations
 
@@ -95,7 +95,7 @@ The development plan lives in [`docs/planos/`](docs/planos/), in Portuguese.
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents get their instructions from [AGENTS.md](AGENTS.md).
 
 ## License
 

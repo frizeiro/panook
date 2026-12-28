@@ -29,3 +29,7 @@ Describe in the pull request what you changed and how you tested it on a real Ma
 - Swift 6, strict concurrency.
 - `///` documentation on types and non-obvious members.
 - Group members with `// MARK: -` sections when a type has more than a few.
+- Test methods start with `teste` (XCTest still runs them).
+- Test data is fictional (`jane@example.com`, made-up window titles): never real accounts, domains or window titles.
+
+Using an AI coding agent? It should follow [AGENTS.md](AGENTS.md), the single instruction file for agents (`CLAUDE.md` and `GEMINI.md` point to it).
