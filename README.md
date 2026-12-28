@@ -23,7 +23,7 @@ The native Cmd+Tab keeps working as usual.
 
 ## Why another switcher?
 
-- **Small enough to read.** A few hundred lines of Swift, no dependencies. You can audit everything you grant access to.
+- **Small enough to read.** About 1,400 lines of commented Swift, no dependencies. You can audit everything you grant access to.
 - **No Screen Recording permission.** Panook shows icons and titles, not thumbnails.
 - **Idle means idle.** No polling while you are not switching. Measured with `ps` right after launch on an Apple Silicon Mac: about 45 MB of memory and 0% CPU.
 - **Public APIs only.** No private frameworks.
