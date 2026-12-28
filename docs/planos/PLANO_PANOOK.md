@@ -34,6 +34,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E04 Leitura das janelas (AX) e foco | ✅ código · ⏳ validação manual | E02, E03 |
 | E05 Atalho global e painel | ✅ código · ⏳ validação manual | E04 |
 | E06 Abrir no login, README e polimento | ✅ código · ⏳ validação manual | E05 |
+| E07 Janelas de outros Spaces (memória de janelas) | ✅ código · ⏳ validação manual | E05 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -63,6 +64,12 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Objetivo:** `HotKey` (Carbon), `SwitcherPanel` (`NSPanel` centralizado, ícone + título + nome do app, linha destacada), teclado (Tab/Shift+Tab/setas/Esc/Enter) e confirmação ao soltar `Option`.
 - **Validação:** manual; uso real por um dia.
 
+### E07 — Janelas de outros Spaces
+
+- **Motivo:** no uso real, com apps em tela cheia, só apareciam as janelas do Space atual: o AX (`kAXWindowsAttribute`) não lista janelas de outros Spaces. O foco numa janela de outro Space funciona.
+- **Objetivo:** `WindowCache` guarda cada janela vista (identidade por `CFEqual`, id estável); a leitura roda a cada troca de Space, ativação de app e sessão do atalho; janelas fechadas (`invalidUIElement`) e apps encerrados saem. `WindowRecency` ordena por janela usada mais recentemente, em todos os Spaces.
+- **Testes:** `WindowRecencyTests`, `WindowOrderingTests`.
+
 ### E06 — Abrir no login, README e polimento
 
 - **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
@@ -82,6 +89,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D21 | `Esc` devolve a ativação ao app que estava na frente; perder o foco do painel por clique fora não devolve | O usuário volta para onde estava; no clique ele já escolheu outro lugar |
 | D22 | Sem a permissão, o atalho pede a Acessibilidade uma vez por execução; depois só o menu indica o estado | Não repetir o alerta do sistema |
 | D23 | Se o `Option + Tab` não puder ser registrado (outro app já o usa), o menu mostra "Shortcut In Use by Another App" | Falha visível em vez de silêncio |
+| D25 | Janelas de outros Spaces vêm de uma memória das janelas já vistas (E07), com API pública; janelas de Spaces não visitados desde que o Panook abriu só aparecem depois de uma visita | Escolha do dev entre memória pública e API privada (`_AXUIElementCreateWithRemoteToken`); tentar a pública primeiro |
+| D26 | Ordem principal por janela focada mais recentemente (ativação de app, troca de Space e troca pelo Panook); depois pilha da tela; depois app mais recente | Com tela cheia cada Space tem uma janela só, e a pilha não diz qual foi a anterior |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1
@@ -92,8 +101,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 ## Limitações conhecidas
 
-- O AX só enxerga janelas do Space atual; janelas em outros Spaces não aparecem.
-- A ordem entre janelas de apps diferentes é por app (D6), não por janela individual.
+- Janelas de Spaces não visitados desde que o Panook abriu não aparecem até a primeira visita (D25).
+- Troca de janela dentro do mesmo app sem passar pelo Panook nem trocar de Space (clique, `Cmd + ``) não atualiza a ordem por janela até a próxima sessão.
 
 ## Pendências
 

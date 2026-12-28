@@ -143,6 +143,7 @@ final class SwitcherController {
         end()
 
         if let selected, let element {
+            provider.didSwitch(to: selected.id)
             WindowFocuser.focus(
                 selected,
                 element: element

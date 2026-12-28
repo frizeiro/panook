@@ -92,6 +92,50 @@ final class WindowOrderingTests: XCTestCase {
         XCTAssertEqual(titles, ["Safari front", "Terminal", "Safari back"])
     }
 
+    func testeWindowRecencyWinsAcrossSpaces() {
+        let terminalFullScreen = window(pid: 1, index: 0, title: "Terminal full screen")
+        let safariOtherSpace = window(pid: 2, index: 0, title: "Safari other Space")
+        let terminalOtherSpace = window(pid: 1, index: 1, title: "Terminal other Space")
+        let windowRecency = WindowRecency(order: [terminalFullScreen.id, terminalOtherSpace.id, safariOtherSpace.id])
+
+        let titles = WindowOrdering.ordered(
+            [safariOtherSpace, terminalOtherSpace, terminalFullScreen],
+            recency: AppRecencyTracker(order: [2, 1]),
+            windowRecency: windowRecency,
+            stackingOrder: [terminalFullScreen.id: 0]
+        ).map(\.title)
+
+        XCTAssertEqual(titles, ["Terminal full screen", "Terminal other Space", "Safari other Space"])
+    }
+
+    func testeWindowsNeverFocusedFollowFocusedOnes() {
+        let focused = window(pid: 2, index: 0, title: "Focused")
+        let stacked = window(pid: 1, index: 0, title: "Stacked")
+        let unknown = window(pid: 3, index: 0, title: "Unknown")
+
+        let titles = WindowOrdering.ordered(
+            [unknown, stacked, focused],
+            recency: AppRecencyTracker(order: [1, 2, 3]),
+            windowRecency: WindowRecency(order: [focused.id]),
+            stackingOrder: [stacked.id: 0]
+        ).map(\.title)
+
+        XCTAssertEqual(titles, ["Focused", "Stacked", "Unknown"])
+    }
+
+    func testeMinimizedStaysLastEvenIfRecentlyFocused() {
+        let minimized = window(pid: 1, index: 0, title: "Minimized", isMinimized: true)
+        let visible = window(pid: 2, index: 0, title: "Visible")
+
+        let titles = WindowOrdering.ordered(
+            [minimized, visible],
+            recency: AppRecencyTracker(),
+            windowRecency: WindowRecency(order: [minimized.id])
+        ).map(\.title)
+
+        XCTAssertEqual(titles, ["Visible", "Minimized"])
+    }
+
     func testeUnmatchedVisibleWindowsFollowStackedOnes() {
         let stacked = window(pid: 2, index: 0, title: "Stacked")
         let unmatched = window(pid: 1, index: 0, title: "Unmatched")

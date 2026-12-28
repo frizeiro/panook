@@ -9,7 +9,9 @@ import AppKit
 import ApplicationServices
 import PanookCore
 
-/// Reads the switchable windows of every regular app through the Accessibility API and keeps the app recency order.
+/// Knows the switchable windows of every regular app, on every Space, and in which order they were used.
+///
+/// The Accessibility API only lists the windows of the current Space, so windows are remembered in a `WindowCache` as they are seen: on each Space change, app activation and switcher session. A window on a Space not visited since Panook started is unknown until that Space is visited once.
 @MainActor
 final class WindowProvider {
 
@@ -33,15 +35,22 @@ final class WindowProvider {
     /// Upper bound for each accessibility call, so an unresponsive app cannot freeze the switcher.
     private static let messagingTimeout: Float = 0.25
 
+    /// Wait after a Space change or app activation, so the new Space and focused window are settled before reading.
+    private static let settleDelay: Duration = .milliseconds(300)
+
     // MARK: - Private Variables
 
+    private let cache = WindowCache()
     private var recency = AppRecencyTracker()
+    private var windowRecency = WindowRecency()
     nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
     // MARK: - Life Cycle
 
     init() {
         seedRecencyFromScreenOrder()
+        scanCurrentSpace()
+        touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
         observeWorkspace()
     }
 
@@ -52,44 +61,43 @@ final class WindowProvider {
 
     // MARK: - Internal Methods
 
-    /// Reads all switchable windows, already in switcher order.
+    /// Refreshes the current Space and returns every known window, already in switcher order.
     func snapshot() -> Snapshot {
+        let apps = Self.switchableApps()
+        let appsByPID = Dictionary(uniqueKeysWithValues: apps.map { ($0.processIdentifier, $0) })
+        cache.removeApps(notIn: Set(appsByPID.keys))
+
+        let listed = scanCurrentSpace(apps)
+        touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
+
         var items: [WindowItem] = []
         var elements: [WindowItem.ID: AXUIElement] = [:]
         var frames: [(id: WindowItem.ID, frame: StackingMatcher.Frame)] = []
-        let ownPID = ProcessInfo.processInfo.processIdentifier
+        var closed = Set<WindowItem.ID>()
 
-        let apps = NSWorkspace.shared.runningApplications.filter {
-            $0.activationPolicy == .regular && !$0.isTerminated && $0.processIdentifier != ownPID
-        }
+        for entry in cache.entries {
+            guard let app = appsByPID[entry.id.pid] else { continue }
+            AXUIElementSetMessagingTimeout(entry.element, Self.messagingTimeout)
+            guard !Self.isClosed(entry.element) else {
+                closed.insert(entry.id)
+                continue
+            }
 
-        for app in apps {
-            let pid = app.processIdentifier
-            let appElement = AXUIElementCreateApplication(pid)
-            AXUIElementSetMessagingTimeout(appElement, Self.messagingTimeout)
-
-            let windows: [AXUIElement] = attribute(appElement, kAXWindowsAttribute) ?? []
-            for (index, window) in windows.enumerated() {
-                let subrole: String? = attribute(window, kAXSubroleAttribute)
-                guard WindowOrdering.isSwitchable(subrole: subrole) else { continue }
-
-                let id = WindowItem.ID(
-                    pid: pid,
-                    index: index
-                )
-                let item = WindowItem(
-                    id: id,
-                    appName: Self.name(of: app),
-                    title: attribute(window, kAXTitleAttribute) ?? "",
-                    isMinimized: attribute(window, kAXMinimizedAttribute) ?? false
-                )
-                items.append(item)
-                elements[id] = window
-                if !item.isMinimized, let frame = frame(of: window) {
-                    frames.append((id: id, frame: frame))
-                }
+            let item = WindowItem(
+                id: entry.id,
+                appName: Self.name(of: app),
+                title: Self.attribute(entry.element, kAXTitleAttribute) ?? "",
+                isMinimized: Self.attribute(entry.element, kAXMinimizedAttribute) ?? false
+            )
+            items.append(item)
+            elements[entry.id] = entry.element
+            if listed.contains(entry.id), !item.isMinimized, let frame = Self.frame(of: entry.element) {
+                frames.append((id: entry.id, frame: frame))
             }
         }
+
+        cache.remove(closed)
+        windowRecency.retain(only: Set(elements.keys))
 
         let stackingOrder = StackingMatcher.stackingOrder(
             windows: frames,
@@ -99,21 +107,159 @@ final class WindowProvider {
             items: WindowOrdering.ordered(
                 items,
                 recency: recency,
+                windowRecency: windowRecency,
                 stackingOrder: stackingOrder
             ),
             elements: elements
         )
     }
 
+    /// Records a window the user switched to through Panook.
+    func didSwitch(to id: WindowItem.ID) {
+        windowRecency.didFocus(id)
+    }
+
     // MARK: - Private Methods
 
-    private func attribute<T>(_ element: AXUIElement, _ name: String) -> T? {
+    /// Reads the windows the Accessibility API lists right now (current Space) and adds them to the cache. Returns their ids.
+    @discardableResult
+    private func scanCurrentSpace(_ apps: [NSRunningApplication] = WindowProvider.switchableApps()) -> Set<WindowItem.ID> {
+        var listed = Set<WindowItem.ID>()
+        for app in apps {
+            listed.formUnion(scan(app))
+        }
+        return listed
+    }
+
+    @discardableResult
+    private func scan(_ app: NSRunningApplication) -> [WindowItem.ID] {
+        let pid = app.processIdentifier
+        let appElement = Self.appElement(pid)
+        let windows: [AXUIElement] = Self.attribute(appElement, kAXWindowsAttribute) ?? []
+        let switchable = windows.filter { window in
+            AXUIElementSetMessagingTimeout(window, Self.messagingTimeout)
+            return WindowOrdering.isSwitchable(subrole: Self.attribute(window, kAXSubroleAttribute))
+        }
+        return cache.merge(
+            switchable,
+            pid: pid
+        )
+    }
+
+    /// Marks the focused window of an app as the most recently used.
+    private func touchFocusedWindow(of app: NSRunningApplication?) {
+        guard let app, app.activationPolicy == .regular else { return }
+        let pid = app.processIdentifier
+        guard let focused: AXUIElement = Self.attribute(Self.appElement(pid), kAXFocusedWindowAttribute) else { return }
+        AXUIElementSetMessagingTimeout(focused, Self.messagingTimeout)
+        guard WindowOrdering.isSwitchable(subrole: Self.attribute(focused, kAXSubroleAttribute)) else { return }
+
+        let id = cache.merge([focused], pid: pid)[0]
+        windowRecency.didFocus(id)
+    }
+
+    /// Starts the app recency order from the on-screen stacking order, so apps whose windows were never seen focused are still ordered sensibly right after launch.
+    private func seedRecencyFromScreenOrder() {
+        var frontToBack: [Int32] = []
+        for window in Self.screenWindows() where !frontToBack.contains(window.pid) {
+            frontToBack.append(window.pid)
+        }
+
+        frontToBack.reversed().forEach { recency.didActivate($0) }
+        if let frontmost = NSWorkspace.shared.frontmostApplication {
+            recency.didActivate(frontmost.processIdentifier)
+        }
+    }
+
+    private func observeWorkspace() {
+        let center = NSWorkspace.shared.notificationCenter
+
+        observers.append(
+            center.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                // Panook activates itself during a session; querying its own process from the main thread would block.
+                guard let pid = Self.pid(from: notification),
+                      pid != ProcessInfo.processInfo.processIdentifier else { return }
+                MainActor.assumeIsolated {
+                    self?.recency.didActivate(pid)
+                    self?.afterSettling { provider in
+                        guard let app = NSRunningApplication(processIdentifier: pid) else { return }
+                        provider.scan(app)
+                        provider.touchFocusedWindow(of: app)
+                    }
+                }
+            }
+        )
+
+        observers.append(
+            center.addObserver(
+                forName: NSWorkspace.activeSpaceDidChangeNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.afterSettling { provider in
+                        provider.scanCurrentSpace()
+                        provider.touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
+                    }
+                }
+            }
+        )
+
+        observers.append(
+            center.addObserver(
+                forName: NSWorkspace.didTerminateApplicationNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let pid = Self.pid(from: notification) else { return }
+                MainActor.assumeIsolated {
+                    self?.recency.didTerminate(pid)
+                    self?.cache.removeApps(notIn: Set(Self.switchableApps().map(\.processIdentifier)))
+                }
+            }
+        )
+    }
+
+    private func afterSettling(_ work: @escaping @MainActor (WindowProvider) -> Void) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.settleDelay)
+            guard let self else { return }
+            work(self)
+        }
+    }
+
+    // MARK: - Private Methods (Accessibility helpers)
+
+    private static func switchableApps() -> [NSRunningApplication] {
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        return NSWorkspace.shared.runningApplications.filter {
+            $0.activationPolicy == .regular && !$0.isTerminated && $0.processIdentifier != ownPID
+        }
+    }
+
+    private static func appElement(_ pid: Int32) -> AXUIElement {
+        let element = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(element, messagingTimeout)
+        return element
+    }
+
+    private static func attribute<T>(_ element: AXUIElement, _ name: String) -> T? {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
         return value as? T
     }
 
-    private func frame(of window: AXUIElement) -> StackingMatcher.Frame? {
+    /// A closed window answers with `invalidUIElement`; other errors (such as a timeout) keep it.
+    private static func isClosed(_ element: AXUIElement) -> Bool {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &value) == .invalidUIElement
+    }
+
+    private static func frame(of window: AXUIElement) -> StackingMatcher.Frame? {
         guard let positionValue: AXValue = attribute(window, kAXPositionAttribute),
               let sizeValue: AXValue = attribute(window, kAXSizeAttribute) else { return nil }
         var position = CGPoint.zero
@@ -153,49 +299,6 @@ final class WindowProvider {
                 )
             )
         }
-    }
-
-    /// Starts the app recency order from the on-screen stacking order, so apps whose windows cannot be matched by frame are still ordered sensibly right after launch.
-    private func seedRecencyFromScreenOrder() {
-        var frontToBack: [Int32] = []
-        for window in Self.screenWindows() where !frontToBack.contains(window.pid) {
-            frontToBack.append(window.pid)
-        }
-
-        frontToBack.reversed().forEach { recency.didActivate($0) }
-        if let frontmost = NSWorkspace.shared.frontmostApplication {
-            recency.didActivate(frontmost.processIdentifier)
-        }
-    }
-
-    private func observeWorkspace() {
-        let center = NSWorkspace.shared.notificationCenter
-
-        observers.append(
-            center.addObserver(
-                forName: NSWorkspace.didActivateApplicationNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] notification in
-                guard let pid = Self.pid(from: notification) else { return }
-                MainActor.assumeIsolated {
-                    self?.recency.didActivate(pid)
-                }
-            }
-        )
-
-        observers.append(
-            center.addObserver(
-                forName: NSWorkspace.didTerminateApplicationNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] notification in
-                guard let pid = Self.pid(from: notification) else { return }
-                MainActor.assumeIsolated {
-                    self?.recency.didTerminate(pid)
-                }
-            }
-        )
     }
 
     nonisolated private static func pid(from notification: Notification) -> Int32? {
