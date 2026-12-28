@@ -7,6 +7,7 @@
 
 import AppKit
 import ApplicationServices
+import OSLog
 import PanookCore
 
 /// Knows the switchable windows of every regular app, on every Space, and in which order they were used.
@@ -32,6 +33,12 @@ final class WindowProvider {
 
     // MARK: - Static Private Variables
 
+    /// Debug-level only: not stored, visible with `log stream --level debug --predicate 'subsystem == "io.github.frizeiro.panook"'`.
+    private static let log = Logger(
+        subsystem: "io.github.frizeiro.panook",
+        category: "windows"
+    )
+
     /// Upper bound for each accessibility call, so an unresponsive app cannot freeze the switcher.
     private static let messagingTimeout: Float = 0.25
 
@@ -47,6 +54,9 @@ final class WindowProvider {
     private let events = WindowEventObserver()
     private var recency = AppRecencyTracker()
     private var windowRecency = WindowRecency()
+
+    /// Increases on every Space change; used to tell a background tab from a window on another Space.
+    private var spaceEpoch = 0
     nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
     // MARK: - Life Cycle
@@ -143,6 +153,7 @@ final class WindowProvider {
         return listed
     }
 
+    /// Reads the app's windows on the current Space, remembers them and forgets the ones that became background tabs.
     @discardableResult
     private func scan(_ app: NSRunningApplication) -> [WindowItem.ID] {
         let pid = app.processIdentifier
@@ -152,10 +163,55 @@ final class WindowProvider {
             AXUIElementSetMessagingTimeout(window, Self.messagingTimeout)
             return WindowOrdering.isSwitchable(subrole: Self.attribute(window, kAXSubroleAttribute))
         }
-        return cache.merge(
+        let listed = cache.merge(
             switchable,
             pid: pid
         )
+
+        // A hidden app lists no windows; that says nothing about tabs.
+        if !app.isHidden, !switchable.isEmpty {
+            removeHiddenTabs(
+                pid: pid,
+                listed: listed,
+                listedFrames: switchable.compactMap(Self.frame(of:))
+            )
+        }
+        cache.markListed(listed, epoch: spaceEpoch)
+        return listed
+    }
+
+    private func removeHiddenTabs(
+        pid: Int32,
+        listed: [WindowItem.ID],
+        listedFrames: [StackingMatcher.Frame]
+    ) {
+        let listedSet = Set(listed)
+        let sameApp = cache.entries.filter { $0.id.pid == pid && !listedSet.contains($0.id) }
+        let epochs = sameApp.map { cache.lastListedEpoch(of: $0.id).map(String.init) ?? "nil" }.joined(separator: ",")
+        Self.log.debug("pid \(pid): scan listed \(listed.count), unlisted \(sameApp.count) with epochs [\(epochs)], current epoch \(self.spaceEpoch)")
+        let candidates = cache.entries
+            .filter { $0.id.pid == pid && !listedSet.contains($0.id) && cache.lastListedEpoch(of: $0.id) == spaceEpoch }
+            .map { entry in
+                AXUIElementSetMessagingTimeout(entry.element, Self.messagingTimeout)
+                return TabDetector.Candidate(
+                    id: entry.id,
+                    frame: Self.frame(of: entry.element),
+                    lastListedEpoch: cache.lastListedEpoch(of: entry.id),
+                    isMinimized: Self.attribute(entry.element, kAXMinimizedAttribute) ?? false
+                )
+            }
+        guard !candidates.isEmpty else { return }
+
+        let hidden = TabDetector.hiddenTabs(
+            candidates: candidates,
+            listedFrames: listedFrames,
+            currentEpoch: spaceEpoch
+        )
+        if !hidden.isEmpty {
+            Self.log.debug("pid \(pid): \(hidden.count) window(s) became background tabs (epoch \(self.spaceEpoch))")
+        }
+        cache.remove(hidden)
+        windowRecency.retain(only: Set(cache.entries.map(\.id)))
     }
 
     /// Marks the focused window of an app as the most recently used.
@@ -184,7 +240,12 @@ final class WindowProvider {
         case .focusChanged:
             // A background app moving focus (e.g. after closing a window) is not the user switching to it.
             guard app.isActive else { return }
+            Self.log.debug("pid \(pid): focus changed (epoch \(self.spaceEpoch))")
             touchFocusedWindow(of: app)
+            // Switching tabs moves focus; reading again drops the tab that went to the background. The wait lets a Space change notification, which can come right after, land first.
+            afterSettling { provider in
+                provider.scan(app)
+            }
         }
     }
 
@@ -231,6 +292,8 @@ final class WindowProvider {
                 queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated {
+                    self?.spaceEpoch += 1
+                    Self.log.debug("Space changed (epoch \(self?.spaceEpoch ?? -1))")
                     self?.afterSettling { provider in
                         provider.scanCurrentSpace()
                         provider.touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)

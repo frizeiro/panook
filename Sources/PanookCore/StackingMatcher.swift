@@ -30,7 +30,7 @@ public enum StackingMatcher {
         }
 
         /// Equal within one point, to absorb rounding between the two sources.
-        func matches(_ other: Frame) -> Bool {
+        public func matches(_ other: Frame) -> Bool {
             abs(x - other.x) <= 1 && abs(y - other.y) <= 1 && abs(width - other.width) <= 1 && abs(height - other.height) <= 1
         }
     }

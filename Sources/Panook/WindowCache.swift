@@ -27,6 +27,7 @@ final class WindowCache {
     // MARK: - Private Variables
 
     private var nextSerial = 0
+    private var listedEpochs: [WindowItem.ID: Int] = [:]
 
     // MARK: - Internal Methods
 
@@ -63,14 +64,28 @@ final class WindowCache {
         entries.first { $0.id.pid == pid && CFEqual($0.element, element) }?.id
     }
 
-    /// Drops windows whose app quit.
-    func removeApps(notIn pids: Set<Int32>) {
-        entries.removeAll { !pids.contains($0.id.pid) }
+    /// Records that the windows were listed by the Accessibility API during the given Space epoch.
+    func markListed(
+        _ ids: [WindowItem.ID],
+        epoch: Int
+    ) {
+        ids.forEach { listedEpochs[$0] = epoch }
     }
 
-    /// Drops the given windows (closed or no longer switchable).
+    /// Space epoch in which the window was last listed, or `nil` if never.
+    func lastListedEpoch(of id: WindowItem.ID) -> Int? {
+        listedEpochs[id]
+    }
+
+    /// Drops windows whose app quit.
+    func removeApps(notIn pids: Set<Int32>) {
+        remove(Set(entries.filter { !pids.contains($0.id.pid) }.map(\.id)))
+    }
+
+    /// Drops the given windows (closed, no longer switchable or hidden behind another tab).
     func remove(_ ids: Set<WindowItem.ID>) {
         guard !ids.isEmpty else { return }
         entries.removeAll { ids.contains($0.id) }
+        ids.forEach { listedEpochs[$0] = nil }
     }
 }

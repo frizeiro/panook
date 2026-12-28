@@ -36,6 +36,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E06 Abrir no login, README e polimento | ✅ código · ⏳ validação manual | E05 |
 | E07 Janelas de outros Spaces (memória de janelas) | ✅ validado | E05 |
 | E08 Observadores de janela (`AXObserver`) | ✅ código · ⏳ validação manual | E07 |
+| E09 Abas nativas: uma linha por janela | ✅ código · ⚠️ validação parcial | E08 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -77,6 +78,13 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Ciclo de vida:** observa todos os apps ao abrir e de novo quando a permissão é concedida; apps novos depois de 1 s (com uma segunda tentativa); remove ao encerrar.
 - **Validação:** manual (troca de janela com clique e `Cmd + `` dentro do mesmo app; janela nova com `Cmd + N`).
 
+### E09 — Abas nativas
+
+- **Motivo:** com abas nativas (Terminal), cada aba é uma janela própria e o AX só lista a selecionada; a memória de janelas acumulava uma linha por aba.
+- **Objetivo:** `TabDetector` (núcleo) marca como aba de fundo a janela que foi listada na época de Space atual, sumiu da lista sem troca de Space e tem a mesma moldura de uma janela do mesmo app que continua listada. A linha leva à janela com a aba selecionada.
+- **Fatos medidos:** abas de fundo têm a mesma moldura da selecionada (inclusive em tela cheia); trocar de aba gera só `kAXMainWindowChangedNotification`; o aviso de troca de Space chega antes do aviso de janela.
+- **Testes:** `TabDetectorTests`.
+
 ### E06 — Abrir no login, README e polimento
 
 - **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
@@ -99,6 +107,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D25 | Janelas de outros Spaces vêm de uma memória das janelas já vistas (E07), com API pública; janelas de Spaces não visitados desde que o Panook abriu só aparecem depois de uma visita | Escolha do dev entre memória pública e API privada (`_AXUIElementCreateWithRemoteToken`); tentar a pública primeiro |
 | D26 | Ordem principal por janela focada mais recentemente (ativação de app, troca de Space e troca pelo Panook); depois pilha da tela; depois app mais recente | Com tela cheia cada Space tem uma janela só, e a pilha não diz qual foi a anterior |
 | D27 | `AXObserver` por app para janela criada e foco (E08); a API privada fica de fora por enquanto | Custo quase zero e corrige a ordem dentro do mesmo app; a API privada só evitaria a primeira visita aos Spaces depois de abrir o Panook |
+| D28 | Aba de fundo = listada na época de Space atual + sumiu da lista + mesma moldura de janela listada do mesmo app (E09); a releitura após mudança de foco espera 300 ms | Duas telas cheias do mesmo app têm a mesma moldura; a época de Space evita confundir com janela de outro Space |
+| D29 | Logs de depuração (`os.Logger`, nível debug, subsistema `io.github.frizeiro.panook`) nos eventos de Space, foco e abas | Diagnóstico no Mac do usuário sem gravar nada em disco |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1
@@ -112,6 +122,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - Janelas de Spaces não visitados desde que o Panook abriu não aparecem até a primeira visita (D25).
 
 ## Pendências
+
+- E09: na primeira abertura do painel depois de trocar de aba, o Terminal ainda apareceu várias vezes; nas seguintes, uma linha por janela. O `log stream --level debug` não mostrou nenhum log do Panook, então não foi possível confirmar se os avisos de troca de aba chegam ou se as abas só saem na releitura do painel.
 
 - Validação manual (E02, E04, E05, E06): conceder a Acessibilidade, alternar entre 2 janelas do Safari e 2 do Terminal (toque rápido, painel, `Shift`, setas, `Esc`, clique, janela minimizada) e ligar/desligar o "Launch at Login".
 - A leitura das janelas roda na thread principal a cada sessão; com muitos apps, ou um app lento perto do timeout, o painel pode demorar a abrir. Medir no uso real antes de otimizar.
