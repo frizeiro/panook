@@ -39,6 +39,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E09 Abas nativas: uma linha por janela | ✅ validado | E08 |
 | E10 Títulos mais claros (Safari e Terminal) | ✅ validado | E09 |
 | E11 Renomear janelas | ✅ código · ⏳ validação manual | E10 |
+| E12 Opção de substituir o `Cmd + Tab` | ✅ código · ⏳ validação manual | E05 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -99,6 +100,11 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Objetivo:** item "Rename Windows…" no menu abre uma janela com todas as janelas conhecidas e um campo de nome para cada uma; o nome substitui o título no painel enquanto a janela existir (`WindowAliases` no núcleo).
 - **Testes:** `WindowAliasesTests`.
 
+### E12 — Substituir o `Cmd + Tab`
+
+- **Objetivo:** item "Replace ⌘Tab" no menu (desligado por padrão, salvo em `UserDefaults`). Ligado, um event tap de teclado (`CGEvent.tapCreate`, permissão de Acessibilidade) engole só `Cmd + Tab` e `Cmd + Shift + Tab` e repassa todas as outras teclas; a tecla segurada da sessão passa a ser `Cmd`. Desligado, volta o `Option + Tab` via Carbon e o tap é removido.
+- **Validação:** manual (toque rápido, painel, `Shift`, setas, `Esc` com `Cmd`; ligar e desligar a opção).
+
 ### E06 — Abrir no login, README e polimento
 
 - **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
@@ -125,6 +131,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D29 | Logs de depuração (`os.Logger`, nível debug, subsistema `io.github.frizeiro.panook`) nos eventos de Space, foco e abas | Diagnóstico no Mac do usuário sem gravar nada em disco |
 | D30 | Identificação do Safari pelo ícone do perfil (SF Symbol do botão de grupos) e domínio da aba, com o título completo; Terminal sem o tamanho (E10) | O nome do perfil não é exposto pelo AX; o ícone é o que distingue perfis; o dev preferiu manter o grupo de abas no título |
 | D31 | Nomes personalizados por janela, só enquanto a janela existir; sem regras permanentes por título (E11) | Janelas não têm identidade que sobreviva a fechar ou reiniciar; regra por título erraria janelas. Escolha do dev |
+| D32 | Substituir o `Cmd + Tab` é opcional e usa event tap só enquanto ligado; sem a permissão, cai para `Option + Tab` (E12) | O macOS reserva o `Cmd + Tab` para o `RegisterEventHotKey`; o tap vê todas as teclas, então fica desligado por padrão e documentado |
+| D33 | Janela "Rename Windows" com campos alinhados à direita e título truncado | Layout legível com títulos de tamanhos diferentes |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1

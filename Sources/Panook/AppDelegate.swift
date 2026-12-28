@@ -11,6 +11,11 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
+    // MARK: - Static Private Variables
+
+    /// Preference: replace the system Cmd+Tab instead of using Option+Tab.
+    private static let commandTabKey = "ReplaceCommandTab"
+
     // MARK: - Private Variables
 
     private let permission = AccessibilityPermission()
@@ -18,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItemController: StatusItemController?
     private var switcher: SwitcherController?
     private var hotKey: HotKey?
+    private var commandTab: CommandTabInterceptor?
     private var renameController: RenameWindowController?
 
     // MARK: - Public Methods
@@ -26,11 +32,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let statusItemController = StatusItemController(permission: permission)
         self.statusItemController = statusItemController
 
-        permission.onChange = { [weak statusItemController, provider] granted in
-            statusItemController?.refresh()
-            // Observers cannot be created without the permission; start them as soon as it is granted.
+        permission.onChange = { [weak self, provider] granted in
+            self?.statusItemController?.refresh()
+            // Observers and the Cmd+Tab tap cannot be created without the permission; start them as soon as it is granted.
             if granted {
                 provider.observeWindowEvents()
+                self?.applyShortcut()
             }
         }
         if !permission.isGranted {
@@ -42,16 +49,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             permission: permission
         )
         self.switcher = switcher
-        let hotKey = HotKey { [weak switcher] action in
+        commandTab = CommandTabInterceptor { [weak switcher] action in
             switcher?.handle(action)
         }
-        self.hotKey = hotKey
-        statusItemController.isShortcutAvailable = hotKey.isAvailable
+        applyShortcut()
+
+        statusItemController.onToggleCommandTab = { [weak self] in
+            let defaults = UserDefaults.standard
+            defaults.set(!defaults.bool(forKey: Self.commandTabKey), forKey: Self.commandTabKey)
+            self?.applyShortcut()
+        }
 
         let renameController = RenameWindowController(provider: provider)
         self.renameController = renameController
         statusItemController.onRename = { [weak renameController] in
             renameController?.show()
         }
+    }
+
+    // MARK: - Private Methods
+
+    /// Uses Cmd+Tab when the preference is on and the event tap can be installed; otherwise Option+Tab.
+    private func applyShortcut() {
+        guard let switcher, let statusItemController, let commandTab else { return }
+
+        if UserDefaults.standard.bool(forKey: Self.commandTabKey), commandTab.start() {
+            hotKey = nil
+            switcher.holdModifier = .command
+            statusItemController.usesCommandTab = true
+            statusItemController.isShortcutAvailable = true
+            return
+        }
+
+        commandTab.stop()
+        if hotKey == nil {
+            hotKey = HotKey { [weak switcher] action in
+                switcher.map { $0.handle(action) }
+            }
+        }
+        switcher.holdModifier = .option
+        statusItemController.usesCommandTab = false
+        statusItemController.isShortcutAvailable = hotKey?.isAvailable ?? false
     }
 }

@@ -19,7 +19,7 @@ Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about ap
 | `Esc` | Cancels |
 | Click a row | Switches to that window |
 
-The native Cmd+Tab keeps working as usual.
+The native Cmd+Tab keeps working as usual. To use **Cmd+Tab** for Panook instead, turn on **Replace ⌘Tab** in the menu bar icon; the same keys then work with Cmd in place of Option. Panook catches Cmd+Tab with a keyboard event tap that sees each key press and lets every key other than Cmd+Tab pass through untouched; the tap only exists while the option is on.
 
 **Rename windows** from the menu bar icon (Rename Windows…) to give a window a name shown instead of its title, for as long as the window exists.
 

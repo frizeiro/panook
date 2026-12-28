@@ -29,6 +29,14 @@ final class StatusItemController: NSObject {
 
     // MARK: - Internal Variables
 
+    /// Called when "Replace ⌘Tab" is toggled.
+    var onToggleCommandTab: (() -> Void)?
+
+    /// Whether Cmd+Tab replaces the system switcher; the menu shows the shortcut in use.
+    var usesCommandTab = false {
+        didSet { rebuildMenu() }
+    }
+
     /// Called when "Rename Windows…" is chosen.
     var onRename: (() -> Void)?
 
@@ -94,9 +102,20 @@ final class StatusItemController: NSObject {
             action: nil,
             keyEquivalent: "\t"
         )
-        shortcutItem.keyEquivalentModifierMask = .option
+        shortcutItem.keyEquivalentModifierMask = usesCommandTab ? .command : .option
         shortcutItem.isEnabled = false
         menu.addItem(shortcutItem)
+
+        let commandTabItem = NSMenuItem(
+            title: "Replace ⌘Tab",
+            action: #selector(toggleCommandTab),
+            keyEquivalent: ""
+        )
+        commandTabItem.target = self
+        commandTabItem.state = usesCommandTab ? .on : .off
+        commandTabItem.isEnabled = permission.isGranted
+        commandTabItem.toolTip = "Use Cmd+Tab for Panook instead of Option+Tab. Panook then watches key presses to catch Cmd+Tab; every other key passes through."
+        menu.addItem(commandTabItem)
 
         let renameItem = NSMenuItem(
             title: "Rename Windows…",
@@ -131,6 +150,10 @@ final class StatusItemController: NSObject {
     /// The launch-time request already lists Panook in System Settings, so here it is enough to open that pane.
     @objc private func grantAccessibility() {
         permission.openSettings()
+    }
+
+    @objc private func toggleCommandTab() {
+        onToggleCommandTab?()
     }
 
     @objc private func renameWindows() {

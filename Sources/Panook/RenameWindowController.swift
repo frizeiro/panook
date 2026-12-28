@@ -71,11 +71,14 @@ final class RenameWindowController: NSObject {
         hint.textColor = .secondaryLabelColor
         hint.font = .systemFont(ofSize: 12)
 
-        let list = NSStackView(views: items.map(makeRow))
+        let rows = items.map(makeRow)
+        let list = NSStackView(views: rows)
         list.orientation = .vertical
         list.alignment = .leading
         list.spacing = 10
         list.translatesAutoresizingMaskIntoConstraints = false
+        // Every row spans the full width, so the name fields line up on the right.
+        rows.forEach { $0.widthAnchor.constraint(equalTo: list.widthAnchor).isActive = true }
 
         let document = FlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false
@@ -129,15 +132,22 @@ final class RenameWindowController: NSObject {
         labels.alignment = .leading
         labels.spacing = 1
         labels.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        labels.setHuggingPriority(.defaultLow, for: .horizontal)
+        subtitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         let field = NSTextField(string: item.customName ?? "")
         field.placeholderString = "Name"
+        field.bezelStyle = .roundedBezel
+        field.lineBreakMode = .byTruncatingTail
         field.delegate = self
+        field.setContentHuggingPriority(.required, for: .horizontal)
         idsByField[ObjectIdentifier(field)] = item.id
 
         let row = NSStackView(views: [icon, labels, field])
         row.orientation = .horizontal
+        row.alignment = .centerY
         row.spacing = 10
+        row.distribution = .fill
         NSLayoutConstraint.activate([
             icon.widthAnchor.constraint(equalToConstant: 24),
             icon.heightAnchor.constraint(equalToConstant: 24),

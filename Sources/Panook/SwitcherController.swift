@@ -28,6 +28,9 @@ final class SwitcherController {
     private let permission: AccessibilityPermission
     private let panel = SwitcherPanel()
 
+    /// Modifier held during a session; releasing it confirms. Option for Option+Tab, Command when Cmd+Tab is replaced.
+    var holdModifier: NSEvent.ModifierFlags = .option
+
     private var snapshot = WindowProvider.Snapshot.empty
     private var cursor = SelectionCursor(count: 0)
     private var isActive = false
@@ -180,12 +183,13 @@ final class SwitcherController {
         snapshot = .empty
     }
 
-    /// Releasing Option confirms. `NSEvent.modifierFlags` reflects the hardware state, so this works even before the panel is key.
+    /// Releasing the held modifier confirms. `NSEvent.modifierFlags` reflects the hardware state, so this works even before the panel is key.
     private func startWatchingModifier() {
         let timer = Timer(timeInterval: Self.modifierCheckInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                if !NSEvent.modifierFlags.contains(.option) {
-                    self?.confirm()
+                guard let self else { return }
+                if !NSEvent.modifierFlags.contains(self.holdModifier) {
+                    self.confirm()
                 }
             }
         }
