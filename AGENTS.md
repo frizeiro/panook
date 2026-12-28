@@ -8,8 +8,9 @@ A menu bar window switcher for macOS: one row per window, across apps and Spaces
 
 ## Layout
 
-- `Sources/PanookCore`: logic that does not need AppKit (ordering, recency, tab detection, title formatting, window names). Everything here is unit tested.
-- `Sources/Panook`: the app itself: status item, shortcut, switcher panel, Accessibility reading and focusing, About and Rename windows.
+- `Sources/PanookCore`: logic that does not need AppKit (ordering, recency, tab detection, title rules, window names). Everything here is unit tested.
+- `Sources/Panook`: the app itself: status item, shortcut, switcher panel, Accessibility reading and focusing, the title rules file, About and Rename windows.
+- Title clean-ups that only rewrite the title text belong in `TitleRules.defaults` (so users can change them), not in code. Code is only for values read from Accessibility, like Safari's site and profile icon.
 - `Tests/PanookCoreTests`: XCTest tests for `PanookCore`.
 - `Resources`: `Info.plist` and `AppIcon.icns`.
 - `scripts/build-app.sh`: builds, versions and signs `build/Panook.app`.

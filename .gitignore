@@ -5,7 +5,7 @@ build/
 *.xcodeproj
 xcuserdata/
 
-# Pastas de config local geradas por symlink (mobile-utils/agents-ai/bin/sync.sh) — não versionar.
+# Local AI agent folders.
 .claude/
 .codex/
 .gemini/

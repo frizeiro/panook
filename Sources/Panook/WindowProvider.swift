@@ -55,6 +55,7 @@ final class WindowProvider {
     private var recency = AppRecencyTracker()
     private var windowRecency = WindowRecency()
     private var aliases = WindowAliases()
+    private let titleRules: TitleRulesFile
 
     /// Increases on every Space change; used to tell a background tab from a window on another Space.
     private var spaceEpoch = 0
@@ -62,7 +63,8 @@ final class WindowProvider {
 
     // MARK: - Life Cycle
 
-    init() {
+    init(titleRules: TitleRulesFile) {
+        self.titleRules = titleRules
         seedRecencyFromScreenOrder()
         scanCurrentSpace()
         touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
@@ -84,6 +86,8 @@ final class WindowProvider {
         cache.removeApps(notIn: Set(appsByPID.keys))
 
         let listed = scanCurrentSpace(apps)
+        titleRules.reloadIfChanged()
+        let rules = titleRules.rules
         touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
 
         var items: [WindowItem] = []
@@ -101,7 +105,8 @@ final class WindowProvider {
 
             var item = Self.item(
                 for: entry,
-                app: app
+                app: app,
+                rules: rules
             )
             item.customName = aliases.name(for: entry.id)
             items.append(item)
@@ -410,32 +415,30 @@ final class WindowProvider {
         )
     }
 
-    /// Builds the row of a window, with the per-app clean-ups: Terminal without the size suffix; Safari with the site and the profile icon.
+    /// Builds the row of a window: the title after the user's title rules; Safari rows also get the site and the profile icon.
     private static func item(
         for entry: WindowCache.Entry,
-        app: NSRunningApplication
+        app: NSRunningApplication,
+        rules: TitleRules
     ) -> WindowItem {
-        var title: String = attribute(entry.element, kAXTitleAttribute) ?? ""
+        let appName = name(of: app)
+        let title = rules.apply(
+            to: attribute(entry.element, kAXTitleAttribute) ?? "",
+            appName: appName,
+            bundleIdentifier: app.bundleIdentifier
+        )
         var detail: String?
         var symbolName: String?
 
-        switch app.bundleIdentifier {
-        case "com.apple.Terminal":
-            title = TitleFormatter.terminalTitle(title)
-        case SafariWindowReader.bundleIdentifier:
+        if app.bundleIdentifier == SafariWindowReader.bundleIdentifier {
             let details = SafariWindowReader.details(of: entry.element)
             detail = TitleFormatter.domain(of: details.address)
             symbolName = details.profileSymbol
-        default:
-            break
-        }
-        if let gmail = TitleFormatter.gmailTitle(title, appName: name(of: app)) {
-            title = gmail
         }
 
         return WindowItem(
             id: entry.id,
-            appName: name(of: app),
+            appName: appName,
             title: title,
             isMinimized: attribute(entry.element, kAXMinimizedAttribute) ?? false,
             detail: detail,

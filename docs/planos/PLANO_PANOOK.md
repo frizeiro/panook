@@ -42,6 +42,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E12 Opção de substituir o `Cmd + Tab` | ✅ validado | E05 |
 | E13 Ícone e tela Sobre | ✅ validado | E01 |
 | E14 Publicação: README público, versão automática, repositório | ✅ · ⏳ primeiro push (dev) | E13 |
+| E15 Regras de título configuráveis e menu reordenado | ✅ código · ⏳ validação manual | E10 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -126,6 +127,15 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Repositório:** `frizeiro/panook`, público, com descrição e tópicos; remoto `origin` pelo alias SSH pessoal. O histórico local foi reescrito antes do primeiro push para tirar dados reais dos exemplos, mantendo os 19 commits.
 - **Agentes de IA:** `AGENTS.md` próprio do projeto, com `CLAUDE.md` e `GEMINI.md` como links para ele; sem a pasta `ai/` do mobile-utils.
 
+### E15 — Regras de título configuráveis
+
+- **Objetivo:** as trocas de título (sufixo do Terminal, conta do Gmail) viram regras de troca por regex num arquivo do usuário, `~/Library/Application Support/Panook/rules.json`, criado com as regras padrão. Item "Edit Title Rules…" abre o arquivo; aviso no menu quando há regra inválida ou o arquivo não pode ser lido.
+- **Regra:** `app` (bundle id exato ou parte do nome, sem diferenciar maiúsculas; sem `app`, vale para todos), `match` (regex) e `replace` (modelo com `$1`). As regras rodam em ordem, cada uma sobre o resultado da anterior.
+- **Arquivos:** `Sources/PanookCore/TitleRules.swift`, `Sources/Panook/TitleRulesFile.swift`, ajustes no `WindowProvider`, `AppDelegate` e `StatusItemController`.
+- **Menu:** estado (atalho e permissão), nomes de janelas (renomear e regras), preferências (`Replace ⌘Tab`, abrir no login), Sobre e Sair.
+- **Testes:** `TitleRulesTests` (substituem os testes de Terminal e Gmail do `TitleFormatterTests`).
+- **Validação:** manual (editar o arquivo, abrir o painel, regex inválida, arquivo apagado).
+
 ## Decisões tomadas na implementação
 
 | # | Decisão | Motivo |
@@ -154,6 +164,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D35 | Ícone B ("leque") gerado por script Swift + `iconutil`, sem dependências; barra de menus com template desenhado em código; Sobre clássica (E13) | Escolha do dev entre quatro ícones e duas telas |
 | D36 | Versão `0.1.<número de commits>`, calculada no build | Pedido do dev; sem passo manual de versão |
 | D37 | Instruções de agentes centralizadas num `AGENTS.md` próprio, em inglês; `CLAUDE.md` e `GEMINI.md` são links relativos para ele; sem `ai/context/` | Pedido do dev; projeto público, que não depende do mobile-utils |
+| D38 | Regras de título num arquivo JSON editado fora do app, relido quando a data de modificação muda (checada a cada sessão e ao abrir o menu); arquivo ilegível mantém as regras anteriores; regex inválida é ignorada com aviso (E15) | Pedido do dev; sem tela de edição, sem observar o arquivo em segundo plano e sem quebrar a lista por um erro de digitação |
+| D39 | Menu agrupado por função, com Sobre e Sair no fim; o menu se reconstrói ao abrir (E15) | Replace ⌘Tab e Launch at Login são preferências e ficam juntos; renomear e regras tratam de nomes; o aviso das regras e o estado do login ficam sempre atuais |
 
 ## Fora do escopo da v1
 

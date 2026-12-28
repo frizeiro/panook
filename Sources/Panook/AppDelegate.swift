@@ -19,7 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Private Variables
 
     private let permission = AccessibilityPermission()
-    private let provider = WindowProvider()
+    private let titleRules = TitleRulesFile()
+    private lazy var provider = WindowProvider(titleRules: titleRules)
     private var statusItemController: StatusItemController?
     private var switcher: SwitcherController?
     private var hotKey: HotKey?
@@ -68,6 +69,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItemController.onAbout = { [aboutController] in
             aboutController.show()
+        }
+        statusItemController.onEditTitleRules = { [titleRules] in
+            titleRules.open()
+        }
+        statusItemController.titleRulesProblem = { [titleRules] in
+            titleRules.reloadIfChanged()
+            return titleRules.problem
         }
     }
 

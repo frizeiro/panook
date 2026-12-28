@@ -20,6 +20,7 @@ Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about ap
 - **Every Space and full-screen app**, ordered by when you last used each window.
 - **One row per window** for apps with native tabs (like Terminal), showing the open tab.
 - **Clear names**: Safari rows show the profile icon and the site; Gmail shows the account; Terminal drops the size suffix.
+- **Title rules**: your own find-and-replace rules (regular expressions) for window titles, in a JSON file.
 - **Rename any window** for as long as it exists.
 - **Lightweight**: no polling while idle, no thumbnails, no network.
 
@@ -38,6 +39,28 @@ Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about ap
 **Replace ⌘Tab** (menu bar icon) makes the same keys work with Cmd in place of Option.
 
 **Rename Windows…** (menu bar icon) gives a window a name shown instead of its title, until the window closes or Panook restarts.
+
+### Title rules
+
+**Edit Title Rules…** (menu bar icon) opens `~/Library/Application Support/Panook/rules.json`. Each rule replaces every match of a regular expression in the titles of one app, and the rules run in order, each on the result of the previous one:
+
+```json
+{
+  "rules": [
+    {
+      "app": "com.apple.Terminal",
+      "match": "\\s+—\\s+\\d+×\\d+$",
+      "replace": ""
+    }
+  ]
+}
+```
+
+- `app`: a bundle id (exact) or part of the app's name (case ignored). Leave it out to apply the rule to every app.
+- `match`: the regular expression ([`NSRegularExpression`](https://developer.apple.com/documentation/foundation/nsregularexpression) syntax; in JSON, write each `\` as `\\`).
+- `replace`: the replacement. `$1`, `$2`… insert captured groups; an empty text removes the match; write `\\$` for a literal `$`.
+
+Changes apply the next time the switcher opens. A rule with an invalid expression is skipped and the menu shows a warning; a file that cannot be read keeps the previous rules. The file starts with the built-in rules (Terminal size, Gmail account), which you can change or remove; delete the file to get them back. Extra keys, such as `"note"`, are ignored.
 
 ## Install
 
@@ -65,7 +88,7 @@ Panook needs **Accessibility** (System Settings › Privacy & Security › Acces
 | Key presses | Only with Replace ⌘Tab on |
 | Screen Recording | Never |
 | Network | Never |
-| Your files | Never |
+| Your files | Never; it only keeps its own rules file |
 
 With **Replace ⌘Tab** on, a keyboard event tap catches Cmd+Tab and Cmd+Shift+Tab; every other key passes through untouched, and the tap exists only while the option is on.
 
@@ -79,7 +102,7 @@ Idle cost, measured with `ps` on an Apple Silicon Mac: about 45 MB of memory rig
 
 ## How it works
 
-- `Sources/PanookCore`: pure logic (window order, tabs, titles, selection), covered by unit tests.
+- `Sources/PanookCore`: pure logic (window order, tabs, title rules, selection), covered by unit tests.
 - `Sources/Panook`: the menu bar app: reading and focusing windows through Accessibility, per-app observers, the global shortcut and the switcher panel.
 - Public macOS APIs only, no dependencies.
 - The version is `0.1.<commit count>`, set by `scripts/build-app.sh`.

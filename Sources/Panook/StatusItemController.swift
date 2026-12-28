@@ -9,7 +9,7 @@ import AppKit
 
 /// Menu bar icon and its menu.
 @MainActor
-final class StatusItemController: NSObject {
+final class StatusItemController: NSObject, NSMenuDelegate {
 
     // MARK: - Private Variables
 
@@ -24,6 +24,7 @@ final class StatusItemController: NSObject {
         super.init()
         configureButton()
         rebuildMenu()
+        menu.delegate = self
         statusItem.menu = menu
     }
 
@@ -43,6 +44,12 @@ final class StatusItemController: NSObject {
     /// Called when "Rename Windows…" is chosen.
     var onRename: (() -> Void)?
 
+    /// Called when "Edit Title Rules…" is chosen.
+    var onEditTitleRules: (() -> Void)?
+
+    /// Returns what is wrong with the title rules file, if anything; asked each time the menu opens.
+    var titleRulesProblem: (() -> String?)?
+
     /// Whether Option+Tab could be registered; the menu says so when it could not.
     var isShortcutAvailable = true {
         didSet { rebuildMenu() }
@@ -56,6 +63,11 @@ final class StatusItemController: NSObject {
         statusItem.button?.appearsDisabled = !permission.isGranted
     }
 
+    /// Rebuilds the menu as it opens, so the title rules warning and the login state are current.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        rebuildMenu()
+    }
+
     // MARK: - Private Methods
 
     private func configureButton() {
@@ -64,17 +76,18 @@ final class StatusItemController: NSObject {
         statusItem.button?.appearsDisabled = !permission.isGranted
     }
 
+    /// Groups, top to bottom: state (shortcut and permission), window names, preferences, About and Quit.
     private func rebuildMenu() {
         menu.removeAllItems()
 
-        let aboutItem = NSMenuItem(
-            title: "About Panook",
-            action: #selector(showAbout),
-            keyEquivalent: ""
+        let shortcutItem = NSMenuItem(
+            title: isShortcutAvailable ? "Switch Windows" : "Shortcut In Use by Another App",
+            action: nil,
+            keyEquivalent: "\t"
         )
-        aboutItem.target = self
-        menu.addItem(aboutItem)
-        menu.addItem(.separator())
+        shortcutItem.keyEquivalentModifierMask = usesCommandTab ? .command : .option
+        shortcutItem.isEnabled = false
+        menu.addItem(shortcutItem)
 
         if permission.isGranted {
             let grantedItem = NSMenuItem(
@@ -86,63 +99,69 @@ final class StatusItemController: NSObject {
             grantedItem.isEnabled = false
             menu.addItem(grantedItem)
         } else {
-            let grantItem = NSMenuItem(
-                title: "Grant Accessibility Access…",
-                action: #selector(grantAccessibility),
-                keyEquivalent: ""
-            )
-            grantItem.target = self
-            menu.addItem(grantItem)
+            menu.addItem(item("Grant Accessibility Access…", #selector(grantAccessibility)))
         }
 
-        let shortcutItem = NSMenuItem(
-            title: isShortcutAvailable ? "Switch Windows" : "Shortcut In Use by Another App",
-            action: nil,
-            keyEquivalent: "\t"
-        )
-        shortcutItem.keyEquivalentModifierMask = usesCommandTab ? .command : .option
-        shortcutItem.isEnabled = false
-        menu.addItem(shortcutItem)
+        menu.addItem(.separator())
 
-        let commandTabItem = NSMenuItem(
-            title: "Replace ⌘Tab",
-            action: #selector(toggleCommandTab),
-            keyEquivalent: ""
-        )
-        commandTabItem.target = self
+        let renameItem = item("Rename Windows…", #selector(renameWindows))
+        renameItem.isEnabled = permission.isGranted
+        menu.addItem(renameItem)
+
+        let rulesItem = item("Edit Title Rules…", #selector(editTitleRules))
+        rulesItem.toolTip = "Find-and-replace rules (regular expressions) for window titles, in a JSON file. Changes apply the next time the switcher opens."
+        menu.addItem(rulesItem)
+
+        if let problem = titleRulesProblem?() {
+            let problemItem = NSMenuItem(
+                title: problem,
+                action: nil,
+                keyEquivalent: ""
+            )
+            problemItem.image = NSImage(
+                systemSymbolName: "exclamationmark.triangle",
+                accessibilityDescription: nil
+            )
+            problemItem.isEnabled = false
+            menu.addItem(problemItem)
+        }
+
+        menu.addItem(.separator())
+
+        let commandTabItem = item("Replace ⌘Tab", #selector(toggleCommandTab))
         commandTabItem.state = usesCommandTab ? .on : .off
         commandTabItem.isEnabled = permission.isGranted
         commandTabItem.toolTip = "Use Cmd+Tab for Panook instead of Option+Tab. Panook then watches key presses to catch Cmd+Tab; every other key passes through."
         menu.addItem(commandTabItem)
 
-        let renameItem = NSMenuItem(
-            title: "Rename Windows…",
-            action: #selector(renameWindows),
-            keyEquivalent: ""
-        )
-        renameItem.target = self
-        renameItem.isEnabled = permission.isGranted
-        menu.addItem(renameItem)
-
-        menu.addItem(.separator())
-
-        let loginItem = NSMenuItem(
-            title: "Launch at Login",
-            action: #selector(toggleLaunchAtLogin),
-            keyEquivalent: ""
-        )
-        loginItem.target = self
+        let loginItem = item("Launch at Login", #selector(toggleLaunchAtLogin))
         loginItem.state = LaunchAtLogin.isEnabled ? .on : .off
         menu.addItem(loginItem)
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(
-            title: "Quit Panook",
-            action: #selector(NSApplication.terminate(_:)),
-            keyEquivalent: "q"
+        menu.addItem(item("About Panook", #selector(showAbout)))
+        menu.addItem(
+            NSMenuItem(
+                title: "Quit Panook",
+                action: #selector(NSApplication.terminate(_:)),
+                keyEquivalent: "q"
+            )
         )
-        menu.addItem(quitItem)
+    }
+
+    /// A menu item whose action is handled here.
+    private func item(
+        _ title: String,
+        _ action: Selector
+    ) -> NSMenuItem {
+        let item = NSMenuItem(
+            title: title,
+            action: action,
+            keyEquivalent: ""
+        )
+        item.target = self
+        return item
     }
 
     /// The launch-time request already lists Panook in System Settings, so here it is enough to open that pane.
@@ -160,6 +179,10 @@ final class StatusItemController: NSObject {
 
     @objc private func renameWindows() {
         onRename?()
+    }
+
+    @objc private func editTitleRules() {
+        onEditTitleRules?()
     }
 
     @objc private func toggleLaunchAtLogin() {
