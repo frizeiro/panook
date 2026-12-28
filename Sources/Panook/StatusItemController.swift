@@ -29,6 +29,9 @@ final class StatusItemController: NSObject {
 
     // MARK: - Internal Variables
 
+    /// Called when "Rename Windows…" is chosen.
+    var onRename: (() -> Void)?
+
     /// Whether Option+Tab could be registered; the menu says so when it could not.
     var isShortcutAvailable = true {
         didSet { rebuildMenu() }
@@ -95,6 +98,15 @@ final class StatusItemController: NSObject {
         shortcutItem.isEnabled = false
         menu.addItem(shortcutItem)
 
+        let renameItem = NSMenuItem(
+            title: "Rename Windows…",
+            action: #selector(renameWindows),
+            keyEquivalent: ""
+        )
+        renameItem.target = self
+        renameItem.isEnabled = permission.isGranted
+        menu.addItem(renameItem)
+
         menu.addItem(.separator())
 
         let loginItem = NSMenuItem(
@@ -119,6 +131,10 @@ final class StatusItemController: NSObject {
     /// The launch-time request already lists Panook in System Settings, so here it is enough to open that pane.
     @objc private func grantAccessibility() {
         permission.openSettings()
+    }
+
+    @objc private func renameWindows() {
+        onRename?()
     }
 
     @objc private func toggleLaunchAtLogin() {

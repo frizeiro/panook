@@ -32,11 +32,17 @@ public struct WindowItem: Identifiable, Equatable, Sendable {
     /// SF Symbol that tells similar windows apart, such as the icon of a Safari profile.
     public let symbolName: String?
 
+    /// Name the user gave to the window, shown in place of its title.
+    public var customName: String?
+
     public var pid: Int32 { id.pid }
 
-    /// Text shown in the list: the window title, or the app name for untitled windows.
+    /// Text shown in the list: the user's name for the window, else its title, else the app name.
     public var displayTitle: String {
-        title.isEmpty ? appName : title
+        if let customName, !customName.isEmpty {
+            return customName
+        }
+        return title.isEmpty ? appName : title
     }
 
     // MARK: - Life Cycle
@@ -47,7 +53,8 @@ public struct WindowItem: Identifiable, Equatable, Sendable {
         title: String,
         isMinimized: Bool,
         detail: String? = nil,
-        symbolName: String? = nil
+        symbolName: String? = nil,
+        customName: String? = nil
     ) {
         self.id = id
         self.appName = appName
@@ -55,5 +62,6 @@ public struct WindowItem: Identifiable, Equatable, Sendable {
         self.isMinimized = isMinimized
         self.detail = detail
         self.symbolName = symbolName
+        self.customName = customName
     }
 }

@@ -54,6 +54,7 @@ final class WindowProvider {
     private let events = WindowEventObserver()
     private var recency = AppRecencyTracker()
     private var windowRecency = WindowRecency()
+    private var aliases = WindowAliases()
 
     /// Increases on every Space change; used to tell a background tab from a window on another Space.
     private var spaceEpoch = 0
@@ -98,10 +99,11 @@ final class WindowProvider {
                 continue
             }
 
-            let item = Self.item(
+            var item = Self.item(
                 for: entry,
                 app: app
             )
+            item.customName = aliases.name(for: entry.id)
             items.append(item)
             elements[entry.id] = entry.element
             if listed.contains(entry.id), !item.isMinimized, let frame = Self.frame(of: entry.element) {
@@ -111,6 +113,7 @@ final class WindowProvider {
 
         cache.remove(closed)
         windowRecency.retain(only: Set(elements.keys))
+        aliases.retain(only: Set(elements.keys))
 
         let stackingOrder = StackingMatcher.stackingOrder(
             windows: frames,
@@ -125,6 +128,14 @@ final class WindowProvider {
             ),
             elements: elements
         )
+    }
+
+    /// Gives a window a name shown in place of its title, for as long as the window exists; a blank name removes it.
+    func setName(
+        _ name: String,
+        for id: WindowItem.ID
+    ) {
+        aliases.setName(name, for: id)
     }
 
     /// Records a window the user switched to through Panook.
@@ -399,7 +410,7 @@ final class WindowProvider {
         )
     }
 
-    /// Builds the row of a window, with the per-app clean-ups: Terminal without the size suffix; Safari without the tab group prefix, with the site and the profile icon.
+    /// Builds the row of a window, with the per-app clean-ups: Terminal without the size suffix; Safari with the site and the profile icon.
     private static func item(
         for entry: WindowCache.Entry,
         app: NSRunningApplication
@@ -413,7 +424,6 @@ final class WindowProvider {
             title = TitleFormatter.terminalTitle(title)
         case SafariWindowReader.bundleIdentifier:
             let details = SafariWindowReader.details(of: entry.element)
-            title = TitleFormatter.safariTitle(title, tabGroup: details.tabGroup)
             detail = TitleFormatter.domain(of: details.address)
             symbolName = details.profileSymbol
         default:

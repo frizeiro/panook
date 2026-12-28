@@ -8,7 +8,7 @@
 import ApplicationServices
 import PanookCore
 
-/// Reads what tells Safari windows apart from the window's own toolbar: tab group, profile icon and the address of the current tab.
+/// Reads what tells Safari windows apart from the window's own toolbar: profile icon and the address of the current tab.
 ///
 /// Safari does not expose the profile name; the profile icon comes from the tab group picker button, whose identifier looks like `TabGroupPickerButton?TabGroup=Work&Icon=building.2.fill`.
 enum SafariWindowReader {
@@ -18,7 +18,6 @@ enum SafariWindowReader {
     static let bundleIdentifier = "com.apple.Safari"
 
     struct Details {
-        var tabGroup: String?
         var profileSymbol: String?
         var address: String?
     }
@@ -47,14 +46,13 @@ enum SafariWindowReader {
         depth: Int,
         into details: inout Details
     ) {
-        guard depth <= maxDepth, details.tabGroup == nil || details.address == nil else { return }
+        guard depth <= maxDepth, details.profileSymbol == nil || details.address == nil else { return }
 
         if let identifier: String = attribute(element, kAXIdentifierAttribute) {
             if skippedIdentifierPrefixes.contains(where: identifier.hasPrefix) {
                 return
             }
             if identifier.hasPrefix(pickerPrefix) {
-                details.tabGroup = TitleFormatter.identifierValue("TabGroup", in: identifier)
                 details.profileSymbol = TitleFormatter.identifierValue("Icon", in: identifier)
             } else if identifier == addressFieldIdentifier {
                 details.address = attribute(element, kAXValueAttribute)

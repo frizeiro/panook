@@ -37,7 +37,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E07 Janelas de outros Spaces (memória de janelas) | ✅ validado | E05 |
 | E08 Observadores de janela (`AXObserver`) | ✅ código · ⏳ validação manual | E07 |
 | E09 Abas nativas: uma linha por janela | ✅ validado | E08 |
-| E10 Títulos mais claros (Safari e Terminal) | ✅ código · ⏳ validação manual | E09 |
+| E10 Títulos mais claros (Safari e Terminal) | ✅ validado | E09 |
+| E11 Renomear janelas | ✅ código · ⏳ validação manual | E10 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -89,9 +90,14 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 ### E10 — Títulos mais claros
 
 - **Terminal:** sem o sufixo de tamanho (`— 135×35`).
-- **Safari:** sem o prefixo do grupo de abas (só quando bate exatamente com o grupo da janela); domínio da aba atual ao lado do nome do app; ícone do perfil antes dele.
+- **Safari:** título completo (com o grupo de abas, por escolha do dev); domínio da aba atual ao lado do nome do app; ícone do perfil antes dele.
 - **Fonte dos dados:** barra de ferramentas da janela pelo AX — botão de grupos (`TabGroupPickerButton?TabGroup=…&Icon=…`) e campo de endereço (`WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD`). O Safari não expõe o nome do perfil, só o ícone. Leitura medida em 3,5 ms por janela.
 - **Testes:** `TitleFormatterTests`.
+
+### E11 — Renomear janelas
+
+- **Objetivo:** item "Rename Windows…" no menu abre uma janela com todas as janelas conhecidas e um campo de nome para cada uma; o nome substitui o título no painel enquanto a janela existir (`WindowAliases` no núcleo).
+- **Testes:** `WindowAliasesTests`.
 
 ### E06 — Abrir no login, README e polimento
 
@@ -117,7 +123,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D27 | `AXObserver` por app para janela criada e foco (E08); a API privada fica de fora por enquanto | Custo quase zero e corrige a ordem dentro do mesmo app; a API privada só evitaria a primeira visita aos Spaces depois de abrir o Panook |
 | D28 | Aba de fundo = listada na época de Space atual + sumiu da lista + mesma moldura de janela listada do mesmo app (E09); a releitura após mudança de foco espera 300 ms | Duas telas cheias do mesmo app têm a mesma moldura; a época de Space evita confundir com janela de outro Space |
 | D29 | Logs de depuração (`os.Logger`, nível debug, subsistema `io.github.frizeiro.panook`) nos eventos de Space, foco e abas | Diagnóstico no Mac do usuário sem gravar nada em disco |
-| D30 | Identificação do Safari pelo ícone do perfil (SF Symbol do botão de grupos), domínio da aba e título sem o grupo de abas; Terminal sem o tamanho (E10) | O nome do perfil não é exposto pelo AX; o ícone é o que distingue perfis |
+| D30 | Identificação do Safari pelo ícone do perfil (SF Symbol do botão de grupos) e domínio da aba, com o título completo; Terminal sem o tamanho (E10) | O nome do perfil não é exposto pelo AX; o ícone é o que distingue perfis; o dev preferiu manter o grupo de abas no título |
+| D31 | Nomes personalizados por janela, só enquanto a janela existir; sem regras permanentes por título (E11) | Janelas não têm identidade que sobreviva a fechar ou reiniciar; regra por título erraria janelas. Escolha do dev |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1

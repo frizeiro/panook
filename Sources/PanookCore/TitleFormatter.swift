@@ -18,17 +18,6 @@ public enum TitleFormatter {
         return String(title[..<range.lowerBound])
     }
 
-    /// Safari prefixes the title with the tab group name (`Group — Page`). The prefix is removed only when it is exactly the window's tab group, so a page title that contains a dash stays intact.
-    public static func safariTitle(
-        _ title: String,
-        tabGroup: String?
-    ) -> String {
-        guard let tabGroup, !tabGroup.isEmpty else { return title }
-        let prefix = "\(tabGroup) — "
-        guard title.hasPrefix(prefix), title.count > prefix.count else { return title }
-        return String(title.dropFirst(prefix.count))
-    }
-
     /// Host of an address shown in a browser, without `www.`; `nil` when it is not a web address.
     public static func domain(of address: String?) -> String? {
         guard let address,

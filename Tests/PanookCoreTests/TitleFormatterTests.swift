@@ -20,46 +20,6 @@ final class TitleFormatterTests: XCTestCase {
         XCTAssertEqual(TitleFormatter.terminalTitle("frizeiro — zsh"), "frizeiro — zsh")
     }
 
-    func testeSafariTitleDropsTabGroupPrefix() {
-        XCTAssertEqual(
-            TitleFormatter.safariTitle(
-                "Continuar — Pull requests",
-                tabGroup: "Continuar"
-            ),
-            "Pull requests"
-        )
-    }
-
-    func testeSafariTitleKeepsDashWhenItIsNotTheTabGroup() {
-        XCTAssertEqual(
-            TitleFormatter.safariTitle(
-                "Release — Notes",
-                tabGroup: "Continuar"
-            ),
-            "Release — Notes"
-        )
-    }
-
-    func testeSafariTitleWithoutTabGroupStaysTheSame() {
-        XCTAssertEqual(
-            TitleFormatter.safariTitle(
-                "Continuar — Pull requests",
-                tabGroup: nil
-            ),
-            "Continuar — Pull requests"
-        )
-    }
-
-    func testeSafariTitleThatIsOnlyThePrefixStaysTheSame() {
-        XCTAssertEqual(
-            TitleFormatter.safariTitle(
-                "Continuar — ",
-                tabGroup: "Continuar"
-            ),
-            "Continuar — "
-        )
-    }
-
     func testeDomainDropsWww() {
         XCTAssertEqual(TitleFormatter.domain(of: "https://www.github.com/example/repo/pulls"), "github.com")
     }

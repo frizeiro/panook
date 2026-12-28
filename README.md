@@ -21,6 +21,8 @@ Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about ap
 
 The native Cmd+Tab keeps working as usual.
 
+**Rename windows** from the menu bar icon (Rename Windows…) to give a window a name shown instead of its title, for as long as the window exists.
+
 ## Why another switcher?
 
 - **Small enough to read.** About 1,400 lines of commented Swift, no dependencies. You can audit everything you grant access to.

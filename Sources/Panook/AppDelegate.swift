@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItemController: StatusItemController?
     private var switcher: SwitcherController?
     private var hotKey: HotKey?
+    private var renameController: RenameWindowController?
 
     // MARK: - Public Methods
 
@@ -46,5 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         self.hotKey = hotKey
         statusItemController.isShortcutAvailable = hotKey.isAvailable
+
+        let renameController = RenameWindowController(provider: provider)
+        self.renameController = renameController
+        statusItemController.onRename = { [weak renameController] in
+            renameController?.show()
+        }
     }
 }
