@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let permission = AccessibilityPermission()
     private var statusItemController: StatusItemController?
+    private var switcher: SwitcherController?
+    private var hotKey: HotKey?
 
     // MARK: - Public Methods
 
@@ -25,9 +27,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permission.onChange = { [weak statusItemController] _ in
             statusItemController?.refresh()
         }
-
         if !permission.isGranted {
             permission.request()
+        }
+
+        let switcher = SwitcherController(
+            provider: WindowProvider(),
+            permission: permission
+        )
+        self.switcher = switcher
+        hotKey = HotKey { [weak switcher] action in
+            switcher?.handle(action)
         }
     }
 }

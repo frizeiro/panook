@@ -32,6 +32,10 @@ enum WindowFocuser {
         NSApp.yieldActivation(to: app)
         app.activate()
 
+        // Fallback for when cooperative activation is refused: ask the app itself to come to the front.
+        let appElement = AXUIElementCreateApplication(item.pid)
+        AXUIElementSetAttributeValue(appElement, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+
         AXUIElementSetAttributeValue(element, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(element, kAXRaiseAction as CFString)
     }
