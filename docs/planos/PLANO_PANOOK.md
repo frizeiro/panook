@@ -38,8 +38,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E08 Observadores de janela (`AXObserver`) | ✅ código · ⏳ validação manual | E07 |
 | E09 Abas nativas: uma linha por janela | ✅ validado | E08 |
 | E10 Títulos mais claros (Safari e Terminal) | ✅ validado | E09 |
-| E11 Renomear janelas | ✅ código · ⏳ validação manual | E10 |
-| E12 Opção de substituir o `Cmd + Tab` | ✅ código · ⏳ validação manual | E05 |
+| E11 Renomear janelas | ✅ validado | E10 |
+| E12 Opção de substituir o `Cmd + Tab` | ✅ validado | E05 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -92,6 +92,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 
 - **Terminal:** sem o sufixo de tamanho (`— 135×35`).
 - **Safari:** título completo (com o grupo de abas, por escolha do dev); domínio da aba atual ao lado do nome do app; ícone do perfil antes dele.
+- **Gmail:** "Gmail - <conta>" quando o app tem "Gmail" no nome (app web) ou o título termina em "Gmail" (aba), com qualquer conta.
 - **Fonte dos dados:** barra de ferramentas da janela pelo AX — botão de grupos (`TabGroupPickerButton?TabGroup=…&Icon=…`) e campo de endereço (`WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD`). O Safari não expõe o nome do perfil, só o ícone. Leitura medida em 3,5 ms por janela.
 - **Testes:** `TitleFormatterTests`.
 
@@ -133,6 +134,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D31 | Nomes personalizados por janela, só enquanto a janela existir; sem regras permanentes por título (E11) | Janelas não têm identidade que sobreviva a fechar ou reiniciar; regra por título erraria janelas. Escolha do dev |
 | D32 | Substituir o `Cmd + Tab` é opcional e usa event tap só enquanto ligado; sem a permissão, cai para `Option + Tab` (E12) | O macOS reserva o `Cmd + Tab` para o `RegisterEventHotKey`; o tap vê todas as teclas, então fica desligado por padrão e documentado |
 | D33 | Janela "Rename Windows" com campos alinhados à direita e título truncado | Layout legível com títulos de tamanhos diferentes |
+| D34 | Gmail mostrado como "Gmail - <conta>", tirando pasta e contagem de não lidos | Pedido do dev; a conta é o que distingue janelas do Gmail |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1

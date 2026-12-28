@@ -429,6 +429,9 @@ final class WindowProvider {
         default:
             break
         }
+        if let gmail = TitleFormatter.gmailTitle(title, appName: name(of: app)) {
+            title = gmail
+        }
 
         return WindowItem(
             id: entry.id,
