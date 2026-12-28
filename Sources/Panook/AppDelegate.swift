@@ -13,11 +13,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Private Variables
 
+    private let permission = AccessibilityPermission()
     private var statusItemController: StatusItemController?
 
     // MARK: - Public Methods
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItemController = StatusItemController()
+        let statusItemController = StatusItemController(permission: permission)
+        self.statusItemController = statusItemController
+
+        permission.onChange = { [weak statusItemController] _ in
+            statusItemController?.refresh()
+        }
+
+        if !permission.isGranted {
+            permission.request()
+        }
     }
 }
