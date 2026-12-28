@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Private Variables
 
     private let permission = AccessibilityPermission()
+    private let provider = WindowProvider()
     private var statusItemController: StatusItemController?
     private var switcher: SwitcherController?
     private var hotKey: HotKey?
@@ -24,15 +25,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let statusItemController = StatusItemController(permission: permission)
         self.statusItemController = statusItemController
 
-        permission.onChange = { [weak statusItemController] _ in
+        permission.onChange = { [weak statusItemController, provider] granted in
             statusItemController?.refresh()
+            // Observers cannot be created without the permission; start them as soon as it is granted.
+            if granted {
+                provider.observeWindowEvents()
+            }
         }
         if !permission.isGranted {
             permission.request()
         }
 
         let switcher = SwitcherController(
-            provider: WindowProvider(),
+            provider: provider,
             permission: permission
         )
         self.switcher = switcher

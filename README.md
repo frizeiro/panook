@@ -54,7 +54,7 @@ Requires macOS 14 or later and Xcode with Swift 6.
 ## Known limitations
 
 - The Accessibility API only lists windows on the current Space, so Panook remembers every window it has seen. Windows on Spaces you have not visited since Panook started appear after your first visit there; with Launch at Login this is rarely noticeable.
-- Windows are ordered by when you last used them, across Spaces; minimized windows come last.
+- Windows are ordered by when you last used them, across Spaces and inside the same app; minimized windows come last.
 - The shortcut is fixed to Option+Tab for now.
 
 ## Development

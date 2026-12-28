@@ -11,7 +11,7 @@ import PanookCore
 
 /// Knows the switchable windows of every regular app, on every Space, and in which order they were used.
 ///
-/// The Accessibility API only lists the windows of the current Space, so windows are remembered in a `WindowCache` as they are seen: on each Space change, app activation and switcher session. A window on a Space not visited since Panook started is unknown until that Space is visited once.
+/// The Accessibility API only lists the windows of the current Space, so windows are remembered in a `WindowCache` as they are seen: on each Space change, app activation, window creation or focus change (`WindowEventObserver`) and switcher session. A window on a Space not visited since Panook started is unknown until that Space is visited once.
 @MainActor
 final class WindowProvider {
 
@@ -38,9 +38,13 @@ final class WindowProvider {
     /// Wait after a Space change or app activation, so the new Space and focused window are settled before reading.
     private static let settleDelay: Duration = .milliseconds(300)
 
+    /// Wait after an app launches before observing it, so its Accessibility interface is up.
+    private static let launchDelay: Duration = .seconds(1)
+
     // MARK: - Private Variables
 
     private let cache = WindowCache()
+    private let events = WindowEventObserver()
     private var recency = AppRecencyTracker()
     private var windowRecency = WindowRecency()
     nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
@@ -52,6 +56,7 @@ final class WindowProvider {
         scanCurrentSpace()
         touchFocusedWindow(of: NSWorkspace.shared.frontmostApplication)
         observeWorkspace()
+        startWindowEvents()
     }
 
     deinit {
@@ -119,6 +124,13 @@ final class WindowProvider {
         windowRecency.didFocus(id)
     }
 
+    /// Observes every running app. Call again once the Accessibility permission is granted; apps already observed are skipped.
+    func observeWindowEvents() {
+        for app in Self.switchableApps() {
+            events.observe(app.processIdentifier)
+        }
+    }
+
     // MARK: - Private Methods
 
     /// Reads the windows the Accessibility API lists right now (current Space) and adds them to the cache. Returns their ids.
@@ -156,6 +168,24 @@ final class WindowProvider {
 
         let id = cache.merge([focused], pid: pid)[0]
         windowRecency.didFocus(id)
+    }
+
+    private func handle(
+        _ event: WindowEventObserver.Event,
+        pid: Int32
+    ) {
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return }
+        switch event {
+        case .windowCreated(let window):
+            AXUIElementSetMessagingTimeout(window, Self.messagingTimeout)
+            if WindowOrdering.isSwitchable(subrole: Self.attribute(window, kAXSubroleAttribute)) {
+                cache.merge([window], pid: pid)
+            }
+        case .focusChanged:
+            // A background app moving focus (e.g. after closing a window) is not the user switching to it.
+            guard app.isActive else { return }
+            touchFocusedWindow(of: app)
+        }
     }
 
     /// Starts the app recency order from the on-screen stacking order, so apps whose windows were never seen focused are still ordered sensibly right after launch.
@@ -211,17 +241,51 @@ final class WindowProvider {
 
         observers.append(
             center.addObserver(
+                forName: NSWorkspace.didLaunchApplicationNotification,
+                object: nil,
+                queue: .main
+            ) { [weak self] notification in
+                guard let pid = Self.pid(from: notification) else { return }
+                MainActor.assumeIsolated {
+                    self?.observeLaunchedApp(pid)
+                }
+            }
+        )
+
+        observers.append(
+            center.addObserver(
                 forName: NSWorkspace.didTerminateApplicationNotification,
                 object: nil,
                 queue: .main
             ) { [weak self] notification in
                 guard let pid = Self.pid(from: notification) else { return }
                 MainActor.assumeIsolated {
+                    self?.events.stopObserving(pid)
                     self?.recency.didTerminate(pid)
                     self?.cache.removeApps(notIn: Set(Self.switchableApps().map(\.processIdentifier)))
                 }
             }
         )
+    }
+
+    private func startWindowEvents() {
+        events.onEvent = { [weak self] pid, event in
+            self?.handle(event, pid: pid)
+        }
+        observeWindowEvents()
+    }
+
+    /// A just-launched app may not answer Accessibility yet; tries once after a short wait and again a bit later.
+    private func observeLaunchedApp(_ pid: Int32) {
+        Task { @MainActor [weak self] in
+            for _ in 0..<2 {
+                try? await Task.sleep(for: Self.launchDelay)
+                guard let self,
+                      let app = NSRunningApplication(processIdentifier: pid),
+                      app.activationPolicy == .regular else { return }
+                if self.events.observe(pid) { return }
+            }
+        }
     }
 
     private func afterSettling(_ work: @escaping @MainActor (WindowProvider) -> Void) {
