@@ -29,6 +29,9 @@ final class StatusItemController: NSObject {
 
     // MARK: - Internal Variables
 
+    /// Called when "About Panook" is chosen.
+    var onAbout: (() -> Void)?
+
     /// Called when "Replace ⌘Tab" is toggled.
     var onToggleCommandTab: (() -> Void)?
 
@@ -56,12 +59,7 @@ final class StatusItemController: NSObject {
     // MARK: - Private Methods
 
     private func configureButton() {
-        let image = NSImage(
-            systemSymbolName: "rectangle.stack",
-            accessibilityDescription: "Panook"
-        )
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        statusItem.button?.image = StatusIcon.make()
         statusItem.button?.toolTip = "Panook"
         statusItem.button?.appearsDisabled = !permission.isGranted
     }
@@ -69,13 +67,13 @@ final class StatusItemController: NSObject {
     private func rebuildMenu() {
         menu.removeAllItems()
 
-        let titleItem = NSMenuItem(
-            title: "Panook",
-            action: nil,
+        let aboutItem = NSMenuItem(
+            title: "About Panook",
+            action: #selector(showAbout),
             keyEquivalent: ""
         )
-        titleItem.isEnabled = false
-        menu.addItem(titleItem)
+        aboutItem.target = self
+        menu.addItem(aboutItem)
         menu.addItem(.separator())
 
         if permission.isGranted {
@@ -150,6 +148,10 @@ final class StatusItemController: NSObject {
     /// The launch-time request already lists Panook in System Settings, so here it is enough to open that pane.
     @objc private func grantAccessibility() {
         permission.openSettings()
+    }
+
+    @objc private func showAbout() {
+        onAbout?()
     }
 
     @objc private func toggleCommandTab() {

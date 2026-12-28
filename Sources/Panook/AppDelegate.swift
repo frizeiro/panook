@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: HotKey?
     private var commandTab: CommandTabInterceptor?
     private var renameController: RenameWindowController?
+    private let aboutController = AboutWindowController()
 
     // MARK: - Public Methods
 
@@ -64,6 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.renameController = renameController
         statusItemController.onRename = { [weak renameController] in
             renameController?.show()
+        }
+        statusItemController.onAbout = { [aboutController] in
+            aboutController.show()
         }
     }
 

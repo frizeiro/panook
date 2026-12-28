@@ -29,6 +29,7 @@ trap 'rm -rf "$STAGING"' EXIT
 mkdir -p "$STAGING/Contents/MacOS" "$STAGING/Contents/Resources"
 cp "$BIN_DIR/Panook" "$STAGING/Contents/MacOS/Panook"
 cp "$ROOT/Resources/Info.plist" "$STAGING/Contents/Info.plist"
+cp "$ROOT/Resources/AppIcon.icns" "$STAGING/Contents/Resources/AppIcon.icns"
 
 echo "==> Looking for an Apple Development identity of team $TEAM_ID"
 IDENTITY=""
