@@ -19,14 +19,14 @@ final class WindowAliasesTests: XCTestCase {
 
     func testeSetNameTrimsSpaces() {
         var aliases = WindowAliases()
-        aliases.setName("  Laudos  ", for: terminal)
+        aliases.setName("  Reports  ", for: terminal)
 
-        XCTAssertEqual(aliases.name(for: terminal), "Laudos")
+        XCTAssertEqual(aliases.name(for: terminal), "Reports")
     }
 
     func testeBlankNameRemovesAlias() {
         var aliases = WindowAliases()
-        aliases.setName("Laudos", for: terminal)
+        aliases.setName("Reports", for: terminal)
         aliases.setName("   ", for: terminal)
 
         XCTAssertNil(aliases.name(for: terminal))
@@ -34,35 +34,35 @@ final class WindowAliasesTests: XCTestCase {
 
     func testeRetainForgetsClosedWindows() {
         var aliases = WindowAliases()
-        aliases.setName("Laudos", for: terminal)
-        aliases.setName("Trabalho", for: safari)
+        aliases.setName("Reports", for: terminal)
+        aliases.setName("Work", for: safari)
         aliases.retain(only: [safari])
 
         XCTAssertNil(aliases.name(for: terminal))
-        XCTAssertEqual(aliases.name(for: safari), "Trabalho")
+        XCTAssertEqual(aliases.name(for: safari), "Work")
     }
 
     func testeDisplayTitlePrefersCustomName() {
         let item = WindowItem(
             id: terminal,
             appName: "Terminal",
-            title: "frizeiro@mac",
+            title: "jane@mac",
             isMinimized: false,
-            customName: "Laudos"
+            customName: "Reports"
         )
 
-        XCTAssertEqual(item.displayTitle, "Laudos")
+        XCTAssertEqual(item.displayTitle, "Reports")
     }
 
     func testeDisplayTitleIgnoresEmptyCustomName() {
         let item = WindowItem(
             id: terminal,
             appName: "Terminal",
-            title: "frizeiro@mac",
+            title: "jane@mac",
             isMinimized: false,
             customName: ""
         )
 
-        XCTAssertEqual(item.displayTitle, "frizeiro@mac")
+        XCTAssertEqual(item.displayTitle, "jane@mac")
     }
 }

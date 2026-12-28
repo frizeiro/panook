@@ -10,6 +10,9 @@
 set -euo pipefail
 
 TEAM_ID="SWAKFB6A2G"
+# Version is MARKETING_BASE.<commit count>, e.g. 0.1.27; the build number is the commit count.
+# A clone needs its full history for the count (in CI: fetch-depth: 0).
+MARKETING_BASE="0.1"
 CONFIG="${1:-release}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/build/Panook.app"
@@ -29,6 +32,12 @@ trap 'rm -rf "$STAGING"' EXIT
 mkdir -p "$STAGING/Contents/MacOS" "$STAGING/Contents/Resources"
 cp "$BIN_DIR/Panook" "$STAGING/Contents/MacOS/Panook"
 cp "$ROOT/Resources/Info.plist" "$STAGING/Contents/Info.plist"
+
+BUILD_NUMBER="$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)"
+VERSION="$MARKETING_BASE.$BUILD_NUMBER"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$STAGING/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$STAGING/Contents/Info.plist"
+echo "==> Version $VERSION ($BUILD_NUMBER)"
 cp "$ROOT/Resources/AppIcon.icns" "$STAGING/Contents/Resources/AppIcon.icns"
 
 echo "==> Looking for an Apple Development identity of team $TEAM_ID"

@@ -123,12 +123,10 @@ final class AboutWindowController {
         return button
     }
 
-    /// "Version 0.1.0 (1)" from the bundle; a plain fallback when run outside an app bundle.
+    /// "Version 0.1.27" from the bundle (the last number is the commit count, so the build number would only repeat it); "dev" outside an app bundle.
     private static var versionText: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "dev"
-        let build = info?["CFBundleVersion"] as? String
-        return build.map { "Version \(short) (\($0))" } ?? "Version \(short)"
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+        return "Version \(short)"
     }
 
     private static var meaningText: NSAttributedString {

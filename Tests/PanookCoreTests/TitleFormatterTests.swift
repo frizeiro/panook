@@ -23,7 +23,7 @@ final class TitleFormatterTests: XCTestCase {
     func testeGmailWebAppShowsAccount() {
         XCTAssertEqual(
             TitleFormatter.gmailTitle(
-                "Caixa de entrada (694) - jane@example.com - E-mail de example.com",
+                "Caixa de entrada (12) - jane@example.com - E-mail de example.com",
                 appName: "Gmail - Work"
             ),
             "Gmail - jane@example.com"
@@ -33,7 +33,7 @@ final class TitleFormatterTests: XCTestCase {
     func testeGmailTabShowsAccount() {
         XCTAssertEqual(
             TitleFormatter.gmailTitle(
-                "Continuar — Inbox (3) - jane@gmail.com - Gmail",
+                "Reading — Inbox (3) - jane@gmail.com - Gmail",
                 appName: "Safari"
             ),
             "Gmail - jane@gmail.com"

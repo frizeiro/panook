@@ -1,74 +1,101 @@
-# Panook
+<p align="center">
+  <img src="docs/assets/icon.png" width="128" height="128" alt="Panook icon: a fan of windows">
+</p>
 
-**The cozy window switcher for macOS.**
-Cmd+Tab between windows, not apps. Tiny, open source, no screen recording.
+<h1 align="center">Panook</h1>
+
+<p align="center">
+  <strong>The cozy window switcher for macOS.</strong><br>
+  Switch between windows, not apps. Tiny, open source, no screen recording.
+</p>
 
 > *Panook* = **pane** (a window) + **nook** (a cozy little corner): the corner where all your windows stay within reach.
 
-Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about apps. Panook lists **every window of every app** in one place and jumps straight to the one you pick.
+Two Safari windows and two Terminal windows? macOS's Cmd+Tab only knows about apps. Panook lists **every window of every app**, across Spaces and full-screen apps, and jumps straight to the one you pick.
+
+## Features
+
+- **Window switcher on Option+Tab**, or on **Cmd+Tab** if you want it to replace the system switcher.
+- **A quick tap goes back** to the window you used before, even another window of the same app.
+- **Every Space and full-screen app**, ordered by when you last used each window.
+- **One row per window** for apps with native tabs (like Terminal), showing the open tab.
+- **Clear names**: Safari rows show the profile icon and the site; Gmail shows the account; Terminal drops the size suffix.
+- **Rename any window** for as long as it exists.
+- **Lightweight**: no polling while idle, no thumbnails, no network.
 
 ## Usage
 
 | Keys | What happens |
 |---|---|
-| `⌥ Option` + `Tab` (quick tap) | Jumps back to the previous window, no panel |
-| Hold `⌥ Option`, press `Tab` | Shows the list; each `Tab` moves down |
-| `⌥ Option` + `⇧ Shift` + `Tab` | Moves up |
-| `↑` `↓` `←` `→` | Move the selection |
-| Release `⌥ Option` or press `Return` | Switches to the selected window |
-| `Esc` | Cancels |
-| Click a row | Switches to that window |
+| Option + Tab, quick tap | Back to the previous window |
+| Hold Option, press Tab | Show the list; Tab moves down |
+| Option + Shift + Tab | Move up |
+| Arrow keys | Move the selection |
+| Release Option, or Return | Switch to the selected window |
+| Esc | Cancel |
+| Click a row | Switch to that window |
 
-The native Cmd+Tab keeps working as usual. To use **Cmd+Tab** for Panook instead, turn on **Replace ⌘Tab** in the menu bar icon; the same keys then work with Cmd in place of Option. Panook catches Cmd+Tab with a keyboard event tap that sees each key press and lets every key other than Cmd+Tab pass through untouched; the tap only exists while the option is on.
+**Replace ⌘Tab** (menu bar icon) makes the same keys work with Cmd in place of Option.
 
-**Rename windows** from the menu bar icon (Rename Windows…) to give a window a name shown instead of its title, for as long as the window exists.
-
-## Why another switcher?
-
-- **Small enough to read.** About 1,400 lines of commented Swift, no dependencies. You can audit everything you grant access to.
-- **No Screen Recording permission.** Panook shows icons and titles, not thumbnails.
-- **Idle means idle.** No polling while you are not switching. Measured with `ps` right after launch on an Apple Silicon Mac: about 45 MB of memory and 0% CPU.
-- **Public APIs only.** No private frameworks.
-
-## Permissions
-
-Panook needs **Accessibility** access (System Settings › Privacy & Security › Accessibility). macOS requires it from any app that reads and focuses other apps' windows, and it shows a strong warning when you grant it, because that access is broad. That is exactly why Panook keeps its code short and open: read it before you trust it.
-
-Panook does **not** ask for Screen Recording, Input Monitoring, network access or any data of yours.
+**Rename Windows…** (menu bar icon) gives a window a name shown instead of its title, until the window closes or Panook restarts.
 
 ## Install
 
-There are no prebuilt releases yet. Build it yourself:
+No prebuilt download yet; build from source. You need macOS 14 or later and Xcode with Swift 6.
 
 ```sh
-git clone <this repository>
-cd Panook
-scripts/build-app.sh       # builds build/Panook.app
-open build/Panook.app
+git clone https://github.com/frizeiro/panook.git
+cd panook
+scripts/build-app.sh
+cp -R build/Panook.app /Applications/
+open /Applications/Panook.app
 ```
 
-`scripts/build-app.sh` signs the app with the maintainer's Apple Development identity. To build with your own, change `TEAM_ID` at the top of the script to your team id (`security find-identity -v -p codesigning` lists your identities).
+`scripts/build-app.sh` signs the app with an Apple Development certificate. Set `TEAM_ID` at the top of the script to your own team id; `security find-identity -v -p codesigning` lists yours.
 
-Copy `build/Panook.app` to `/Applications` and open it from there, then turn on **Launch at Login** from the menu bar icon. The login item points to the app's location, so it stops working if that copy is moved or deleted.
+Grant **Accessibility** when asked, then turn on **Launch at Login** from the menu bar icon. The login item points to the app's location, so keep the copy in `/Applications`.
 
-Requires macOS 14 or later and Xcode with Swift 6.
+## Permissions and privacy
+
+Panook needs **Accessibility** (System Settings › Privacy & Security › Accessibility). macOS requires it from any app that reads and focuses other apps' windows, and warns strongly because that access is broad. That is why Panook keeps its code open and dependency-free: read it before you trust it.
+
+| What | Used? |
+|---|---|
+| Accessibility | Yes, to list and focus windows |
+| Key presses | Only with Replace ⌘Tab on |
+| Screen Recording | Never |
+| Network | Never |
+| Your files | Never |
+
+With **Replace ⌘Tab** on, a keyboard event tap catches Cmd+Tab and Cmd+Shift+Tab; every other key passes through untouched, and the tap exists only while the option is on.
+
+Idle cost, measured with `ps` right after launch on an Apple Silicon Mac: about 45 MB of memory and 0% CPU.
 
 ## Known limitations
 
-- The Accessibility API only lists windows on the current Space, so Panook remembers every window it has seen. Windows on Spaces you have not visited since Panook started appear after your first visit there; with Launch at Login this is rarely noticeable.
-- Windows are ordered by when you last used them, across Spaces and inside the same app; minimized windows come last.
-- The shortcut is fixed to Option+Tab for now.
+- The Accessibility API only lists windows on the current Space, so Panook remembers windows as it sees them. Right after Panook starts, visit each Space once; after that, new windows appear on their own.
+- Window names last until the window closes or Panook restarts: macOS gives windows no identity that survives either.
+- The shortcut is Option+Tab or Cmd+Tab; other shortcuts are not configurable yet.
 
-## Development
+## How it works
+
+- `Sources/PanookCore`: pure logic (window order, tabs, titles, selection), covered by unit tests.
+- `Sources/Panook`: the menu bar app: reading and focusing windows through Accessibility, per-app observers, the global shortcut and the switcher panel.
+- Public macOS APIs only, no dependencies.
+- The version is `0.1.<commit count>`, set by `scripts/build-app.sh`.
 
 ```sh
-swift test                 # unit tests of PanookCore
-swift build                # debug build of the app
+swift test                      # unit tests
+swift build                     # debug build
+scripts/build-app.sh            # signed build/Panook.app
+swift scripts/make-icon.swift   # regenerate the app icon
 ```
 
-- `Sources/PanookCore`: pure logic (ordering, selection), fully unit tested.
-- `Sources/Panook`: AppKit, Accessibility and the global hot key.
-- `docs/planos/`: development plan (Portuguese).
+The development plan lives in [`docs/planos/`](docs/planos/), in Portuguese.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

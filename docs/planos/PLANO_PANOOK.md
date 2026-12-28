@@ -40,7 +40,8 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | E10 Títulos mais claros (Safari e Terminal) | ✅ validado | E09 |
 | E11 Renomear janelas | ✅ validado | E10 |
 | E12 Opção de substituir o `Cmd + Tab` | ✅ validado | E05 |
-| E13 Ícone e tela Sobre | ✅ código · ⏳ validação manual | E01 |
+| E13 Ícone e tela Sobre | ✅ validado | E01 |
+| E14 Publicação: README público, versão automática | ✅ código · ⏳ repositório no GitHub | E13 |
 
 ### E01 — Estrutura, build e assinatura
 
@@ -113,6 +114,11 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 - **Sobre (versão clássica):** "About Panook" no topo do menu; ícone, nome, subtítulo, versão do bundle, o significado *pane + nook*, botões GitHub e MIT License, copyright. Os links apontam para `github.com/frizeiro/panook`, que ainda não existe.
 - **Propostas:** artefato "Panook: ícone e tela Sobre" (privado do dev).
 
+### E14 — Publicação
+
+- **Versão:** `0.1.<número de commits>`, aplicada pelo `build-app.sh` no `Info.plist` do bundle (`CFBundleVersion` = número de commits). A tela Sobre mostra só a versão curta.
+- **Para o público:** README com ícone, recursos, uso, instalação, permissões e limitações; `CONTRIBUTING.md`; dados de exemplo neutros nos testes.
+
 ### E06 — Abrir no login, README e polimento
 
 - **Objetivo:** "Launch at Login" no menu via `SMAppService.mainApp`; README final (marca, pane + nook, GIF depois, instalação, permissões e por quê, limitações, alternativa ao AltTab), descrição e topics sugeridos para o GitHub.
@@ -143,6 +149,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 | D33 | Janela "Rename Windows" com campos alinhados à direita e título truncado | Layout legível com títulos de tamanhos diferentes |
 | D34 | Gmail mostrado como "Gmail - <conta>", tirando pasta e contagem de não lidos | Pedido do dev; a conta é o que distingue janelas do Gmail |
 | D35 | Ícone B ("leque") gerado por script Swift + `iconutil`, sem dependências; barra de menus com template desenhado em código; Sobre clássica (E13) | Escolha do dev entre quatro ícones e duas telas |
+| D36 | Versão `0.1.<número de commits>`, calculada no build | Pedido do dev; sem passo manual de versão |
 | D24 | O `build-app.sh` monta e assina o bundle numa pasta temporária e só substitui o `build/Panook.app` depois de assinado | Uma falha de assinatura não apaga o último app bom |
 
 ## Fora do escopo da v1
@@ -158,6 +165,7 @@ Alternador de janelas para macOS, leve e auditável: um atalho global abre uma l
 ## Pendências
 
 - Criar o repositório público `frizeiro/panook` no GitHub: os botões da tela Sobre já apontam para ele.
+- GitHub Actions para gerar um DMG a cada push no branch principal. Pontos a resolver: o checkout precisa de `fetch-depth: 0` (a versão conta os commits); o `build-app.sh` hoje aborta sem o certificado do time, então o CI precisa de assinatura ad-hoc ou do certificado nos secrets; sem Developer ID e notarização, quem baixar o DMG vê o aviso do Gatekeeper; o branch principal deste repositório é `main`.
 
 - E09: na primeira abertura do painel depois de trocar de aba, o Terminal ainda apareceu várias vezes; nas seguintes, uma linha por janela. O `log stream --level debug` não mostrou nenhum log do Panook, então não foi possível confirmar se os avisos de troca de aba chegam ou se as abas só saem na releitura do painel.
 
