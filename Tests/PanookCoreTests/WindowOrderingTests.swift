@@ -1,0 +1,85 @@
+//
+//  WindowOrderingTests.swift
+//  PanookCoreTests
+//
+//  Created by Felipe Frizeiro on 28/12/26.
+//
+
+import XCTest
+@testable import PanookCore
+
+final class WindowOrderingTests: XCTestCase {
+
+    // MARK: - Public Methods
+
+    func testeGroupsWindowsByMostRecentApp() {
+        let windows = [
+            window(pid: 1, index: 0, title: "Safari A"),
+            window(pid: 2, index: 0, title: "Terminal A"),
+            window(pid: 1, index: 1, title: "Safari B"),
+            window(pid: 2, index: 1, title: "Terminal B")
+        ]
+        let recency = AppRecencyTracker(order: [2, 1])
+
+        let titles = WindowOrdering.ordered(windows, recency: recency).map(\.title)
+
+        XCTAssertEqual(titles, ["Terminal A", "Terminal B", "Safari A", "Safari B"])
+    }
+
+    func testeKeepsReadOrderForAppsNeverActivated() {
+        let windows = [
+            window(pid: 5, index: 0, title: "Unknown 1"),
+            window(pid: 1, index: 0, title: "Known"),
+            window(pid: 6, index: 0, title: "Unknown 2")
+        ]
+        let recency = AppRecencyTracker(order: [1])
+
+        let titles = WindowOrdering.ordered(windows, recency: recency).map(\.title)
+
+        XCTAssertEqual(titles, ["Known", "Unknown 1", "Unknown 2"])
+    }
+
+    func testePutsMinimizedWindowsLast() {
+        let windows = [
+            window(pid: 1, index: 0, title: "Safari minimized", isMinimized: true),
+            window(pid: 1, index: 1, title: "Safari visible"),
+            window(pid: 2, index: 0, title: "Terminal visible")
+        ]
+        let recency = AppRecencyTracker(order: [1, 2])
+
+        let titles = WindowOrdering.ordered(windows, recency: recency).map(\.title)
+
+        XCTAssertEqual(titles, ["Safari visible", "Terminal visible", "Safari minimized"])
+    }
+
+    func testeIsSwitchableOnlyForStandardWindows() {
+        XCTAssertTrue(WindowOrdering.isSwitchable(subrole: "AXStandardWindow"))
+        XCTAssertFalse(WindowOrdering.isSwitchable(subrole: "AXDialog"))
+        XCTAssertFalse(WindowOrdering.isSwitchable(subrole: "AXFloatingWindow"))
+        XCTAssertFalse(WindowOrdering.isSwitchable(subrole: nil))
+    }
+
+    func testeDisplayTitleFallsBackToAppName() {
+        XCTAssertEqual(window(pid: 1, index: 0, title: "").displayTitle, "App 1")
+        XCTAssertEqual(window(pid: 1, index: 0, title: "Doc").displayTitle, "Doc")
+    }
+
+    // MARK: - Private Methods
+
+    private func window(
+        pid: Int32,
+        index: Int,
+        title: String,
+        isMinimized: Bool = false
+    ) -> WindowItem {
+        WindowItem(
+            id: WindowItem.ID(
+                pid: pid,
+                index: index
+            ),
+            appName: "App \(pid)",
+            title: title,
+            isMinimized: isMinimized
+        )
+    }
+}
